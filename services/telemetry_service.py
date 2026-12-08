@@ -197,6 +197,8 @@ class TelemetryService:
         temperature: float,
         humidity: float = 50.0,
         pressure: float | None = None,
+        battery_voltage: float | None = None,
+        battery_enabled: bool = False,
         door_status: str = "Closed",
         rtc_timestamp: str | None = None,
         data_source: str = "ESP32_HARDWARE",
@@ -218,6 +220,12 @@ class TelemetryService:
         parsed_pressure = None
         if pressure is not None and bmp_enabled:
             parsed_pressure = round(parse_float(pressure, "pressure", min_val=300.0, max_val=1200.0), 1)
+
+        parsed_battery = None
+        if battery_enabled and battery_voltage is not None:
+            parsed_battery = round(
+                parse_float(battery_voltage, "battery_voltage", min_val=0.0, max_val=6.0), 2
+            )
 
         norm_door = str(door_status or "Closed").strip().capitalize()
         if norm_door not in ("Closed", "Open"):
@@ -246,8 +254,8 @@ class TelemetryService:
             door_status=norm_door,
             buzzer_active=buzzer_active,
             temp_status=temp_status,
-            battery_voltage=None,
-            battery_enabled=False,
+            battery_voltage=parsed_battery,
+            battery_enabled=bool(battery_enabled and parsed_battery is not None),
             data_source=data_source,
             created_at=now,
         )

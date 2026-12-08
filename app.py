@@ -85,6 +85,9 @@ def create_app(config_name: str | None = None) -> Flask:
             from database.db import init_db
             init_db()
 
+    from services.mock_telemetry import start_mock_telemetry
+    start_mock_telemetry(app)
+
     return app
 
 

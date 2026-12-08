@@ -74,6 +74,10 @@ def api_esp32_telemetry():
         temperature=data.get("temperature"),
         humidity=data.get("humidity", 50.0),
         pressure=data.get("pressure"),
+        battery_voltage=data.get("battery_voltage"),
+        battery_enabled=parse_bool(
+            data.get("battery_enabled"), default=data.get("battery_voltage") is not None
+        ),
         door_status=data.get("door_status", "Closed"),
         rtc_timestamp=data.get("rtc_timestamp"),
         data_source="ESP32_HARDWARE",

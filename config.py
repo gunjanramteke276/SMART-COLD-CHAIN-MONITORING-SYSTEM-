@@ -48,10 +48,14 @@ class BaseConfig:
     SAFE_TEMP_MIN_C = float(os.environ.get("SAFE_TEMP_MIN_C", "2.0"))
     SAFE_TEMP_MAX_C = float(os.environ.get("SAFE_TEMP_MAX_C", "8.0"))
     ALERT_COOLDOWN_SECONDS = int(os.environ.get("ALERT_COOLDOWN_SECONDS", "60"))
+    MOCK_TELEMETRY_ENABLED = os.environ.get("MOCK_TELEMETRY_ENABLED", "0").lower() in ("1", "true", "yes")
+    MOCK_TELEMETRY_INTERVAL_SECONDS = int(os.environ.get("MOCK_TELEMETRY_INTERVAL_SECONDS", "5"))
+    MOCK_TELEMETRY_PROVIDER_FACTORY = None
 
 
 class DevelopmentConfig(BaseConfig):
     DEBUG = os.environ.get("FLASK_DEBUG", "True").lower() in ("1", "true", "yes")
+    MOCK_TELEMETRY_ENABLED = os.environ.get("MOCK_TELEMETRY_ENABLED", "1").lower() in ("1", "true", "yes")
 
 
 class TestingConfig(BaseConfig):
@@ -59,6 +63,7 @@ class TestingConfig(BaseConfig):
     DEBUG = False
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     WTF_CSRF_ENABLED = False
+    MOCK_TELEMETRY_ENABLED = False
 
 
 class ProductionConfig(BaseConfig):

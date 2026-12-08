@@ -83,3 +83,9 @@ A clean, responsive healthcare IoT monitoring website built specifically around 
    }
    ```
    *When no ESP32 is sending data, the website operates seamlessly with clearly labeled simulated sensors.*
+
+## Mock Telemetry Service
+
+In development, a background mock provider writes a sensor reading to the existing telemetry table every 5 seconds. It generates slowly varying temperature, humidity, pressure, battery voltage, and door state values. The poller pauses while the ESP32 heartbeat is live. Set `MOCK_TELEMETRY_ENABLED=0` to disable it, or set `MOCK_TELEMETRY_INTERVAL_SECONDS` to change the interval.
+
+Mock and hardware readings both pass through `TelemetryService.ingest_telemetry`, which applies the existing validation, alert, and excursion rules. To replace the mock source, provide another implementation of the `TelemetryProvider` interface in `services/mock_telemetry.py` and set `MOCK_TELEMETRY_PROVIDER_FACTORY` in app configuration. For the existing push-based ESP32 integration, disable the poller and post to `/api/esp32/telemetry`.
