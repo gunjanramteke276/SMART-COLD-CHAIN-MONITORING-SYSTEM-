@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}Main Dashboard - Smart Cold Chain IoT Monitor{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title">
+        <h1>Vaccine Cold Chain Dashboard</h1>
+        <p>Real-time physical sensor readings: DS18B20 temperature, AHT20 humidity, optional BMP280 pressure, and door state.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{{ url_for('sensors') }}" class="btn btn-primary">
+            <i class="fa-solid fa-microchip"></i> Sensor Diagnostics
+        </a>
+    </div>
+</div>
+
+<!-- Primary Sensor KPIs -->
+<div class="kpi-grid">
+    <!-- Temperature (DS18B20) -->
+    <div class="card kpi-card" style="border-left-color: var(--teal-500);">
+        <div class="kpi-header">
+            <span>DS18B20 Temperature</span>
+            <div class="kpi-icon-wrap"><i class="fa-solid fa-temperature-three-quarters"></i></div>
+        </div>
+        <div class="kpi-value" id="kpiTemp">-- °C</div>
+        <div class="kpi-footer">
+            <span class="badge-tag badge-success" id="kpiTempStatus">Safe</span>
+            <span style="margin-left:0.4rem;">Safe: 2.0°C – 8.0°C</span>
+        </div>
+    </div>
+
+    <!-- Humidity (AHT20) -->
+    <div class="card kpi-card" style="border-left-color: #0284c7;">
+        <div class="kpi-header">
+            <span>AHT20 Humidity</span>
+            <div class="kpi-icon-wrap"><i class="fa-solid fa-droplet"></i></div>
+        </div>
+        <div class="kpi-value" id="kpiHumidity">-- %</div>
+        <div class="kpi-footer">
+            <span class="badge-tag badge-info">Relative Humidity</span>
+        </div>
+    </div>
+
+    <!-- Pressure (BMP280 - Optional) -->
+    <div class="card kpi-card" style="border-left-color: #8b5cf6;">
+        <div class="kpi-header">
+            <span>BMP280 Pressure (Opt)</span>
+            <div class="kpi-icon-wrap"><i class="fa-solid fa-gauge"></i></div>
+        </div>
+        <div class="kpi-value" id="kpiPressure">-- hPa</div>
+        <div class="kpi-footer">
+            <span class="badge-tag badge-info" id="kpiPressureBadge">Barometric (hPa)</span>
+        </div>
+    </div>
+
+    <!-- Door Sensor -->
+    <div class="card kpi-card" style="border-left-color: #f59e0b;">
+        <div class="kpi-header">
+            <span>Storage Door State</span>
+            <div class="kpi-icon-wrap"><i class="fa-solid fa-door-closed"></i></div>
+        </div>
+        <div class="kpi-value" id="kpiDoor" style="color: #10b981;">Closed</div>
+        <div class="kpi-footer">
+            <span class="badge-tag badge-success" id="kpiDoorStatus">Normal Secure</span>
+        </div>
+    </div>
+
+    <!-- Battery Sensing Circuit (Disabled as requested) -->
+    <div class="card kpi-card" style="border-left-color: #94a3b8; opacity: 0.85;">
+        <div class="kpi-header">
+            <span>Battery Sensing</span>
+            <div class="kpi-icon-wrap"><i class="fa-solid fa-battery-slash"></i></div>
+        </div>
+        <div class="kpi-value" style="color: #94a3b8; font-size: 1.3rem;">Disabled</div>
+        <div class="kpi-footer">
+            <span class="badge-tag badge-disabled">Pending Circuit Wiring</span>
+        </div>
+    </div>
+</div>
+
+<!-- Simple Monitoring Graph & 16x2 LCD Module Display -->
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.25rem; margin-bottom: 1.5rem;">
+    <!-- Simple Temperature Graph -->
+    <div class="card" style="margin-bottom: 0;">
+        <div class="card-title">
+            <span><i class="fa-solid fa-chart-line"></i> Temperature Monitoring History (DS18B20)</span>
+            <span class="badge-tag badge-info">Safe Band: 2°C – 8°C</span>
+        </div>
+        <div style="height: 290px; position: relative;">
+            <canvas id="simpleTempChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Hardware 16x2 LCD Display Emulation & Buzzer Widget -->
+    <div class="card" style="margin-bottom: 0; display:flex; flex-direction:column; justify-content:space-between;">
+        <div>
+            <div class="card-title">
+                <span><i class="fa-solid fa-tv"></i> 16×2 LCD Screen</span>
+                <span class="badge-tag badge-info">HD44780 I2C</span>
+            </div>
+            <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.75rem;">
+                Shows exact lines sent to the physical 16×2 LCD display:
+            </p>
+            <div class="lcd-module">
+                <div class="lcd-line" id="lcdLine1">T: 4.5C  H: 58%</div>
+                <div class="lcd-line" id="lcdLine2">ST:SAFE  DR:CLS </div>
+            </div>
+        </div>
+
+        <div style="margin-top: 1.25rem; background: var(--ice-blue-50); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 0.85rem;">
+            <div style="font-size: 0.8rem; font-weight: 600; color: var(--navy-800); margin-bottom: 0.3rem;">
+                <i class="fa-solid fa-bullhorn"></i> Hardware Buzzer Logic:
+            </div>
+            <ul style="font-size: 0.75rem; color: var(--text-secondary); margin-left: 1.2rem; line-height: 1.4;">
+                <li>Triggers if DS18B20 &gt; 8.0°C</li>
+                <li>Triggers if DS18B20 &lt; 2.0°C</li>
+                <li>Triggers if Door Sensor is OPEN</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Active Alerts Section -->
+<div class="card">
+    <div class="card-title">
+        <span><i class="fa-solid fa-triangle-exclamation"></i> Active Hardware Alerts</span>
+        <a href="{{ url_for('alerts') }}" class="btn btn-sm btn-outline">View All Alerts</a>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Severity</th>
+                    <th>Alert Type</th>
+                    <th>Sensor Notification</th>
+                    <th>RTC Timestamp</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="dashboardAlertsBody">
+                <!-- Dynamically populated -->
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

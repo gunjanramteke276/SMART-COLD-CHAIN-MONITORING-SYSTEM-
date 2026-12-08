@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+
+{% block title %}Sensor Monitoring - Smart Cold Chain IoT Monitor{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title">
+        <h1>Hardware Sensor Monitoring &amp; Calibration</h1>
+        <p>Direct inspection of all connected sensory modules: DS18B20, AHT20, BMP280, DS3231 RTC, and Door Sensor.</p>
+    </div>
+    <div class="page-actions">
+        <button class="btn btn-primary" onclick="fetchHardwareTelemetry()">
+            <i class="fa-solid fa-arrows-rotate"></i> Refresh Readings
+        </button>
+    </div>
+</div>
+
+<!-- Detailed Hardware Sensor Cards Grid -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem;">
+    <!-- 1. DS18B20 Temperature -->
+    <div class="card">
+        <div class="card-title">
+            <span><i class="fa-solid fa-temperature-half"></i> Temperature Sensor</span>
+            <span class="badge-tag badge-info">1-Wire Bus</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:baseline; margin: 0.5rem 0;">
+            <div style="font-size: 2rem; font-weight: 700; font-family: 'JetBrains Mono', monospace;" id="sensorTemp">-- °C</div>
+            <span class="badge-tag badge-success" id="sensorTempBadge">Safe</span>
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5; border-top: 1px solid var(--border-light); padding-top: 0.5rem;">
+            <div><strong>Component:</strong> DS18B20 Digital Thermometer</div>
+            <div><strong>Target Range:</strong> 2.0°C to 8.0°C</div>
+            <div><strong>Precision:</strong> ±0.5°C accuracy (-10°C to +85°C)</div>
+        </div>
+    </div>
+
+    <!-- 2. AHT20 Humidity -->
+    <div class="card">
+        <div class="card-title">
+            <span><i class="fa-solid fa-droplet"></i> Humidity Sensor</span>
+            <span class="badge-tag badge-info">I2C (0x38)</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:baseline; margin: 0.5rem 0;">
+            <div style="font-size: 2rem; font-weight: 700; font-family: 'JetBrains Mono', monospace;" id="sensorHumidity">-- %</div>
+            <span class="badge-tag badge-info">RH Nominal</span>
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5; border-top: 1px solid var(--border-light); padding-top: 0.5rem;">
+            <div><strong>Component:</strong> AHT20 Digital Humidity Sensor</div>
+            <div><strong>Range:</strong> 0% to 100% RH</div>
+            <div><strong>Typical Accuracy:</strong> ±2% RH</div>
+        </div>
+    </div>
+
+    <!-- 3. BMP280 Pressure (Optional) -->
+    <div class="card">
+        <div class="card-title">
+            <span><i class="fa-solid fa-gauge"></i> Pressure Sensor (Optional)</span>
+            <span class="badge-tag badge-info">I2C (0x76/0x77)</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:baseline; margin: 0.5rem 0;">
+            <div style="font-size: 2rem; font-weight: 700; font-family: 'JetBrains Mono', monospace;" id="sensorPressure">-- hPa</div>
+            <span class="badge-tag badge-success" id="sensorPressureBadge">Enabled</span>
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5; border-top: 1px solid var(--border-light); padding-top: 0.5rem; margin-bottom: 0.75rem;">
+            <div><strong>Component:</strong> BMP280 Barometric Pressure</div>
+            <div><strong>Range:</strong> 300 to 1100 hPa</div>
+        </div>
+        <div style="display:flex; gap:0.5rem;">
+            <button class="btn btn-sm btn-outline" id="btnDisableBmp280" onclick="toggleBmp280(false)">Disable Sensor</button>
+            <button class="btn btn-sm btn-primary" id="btnEnableBmp280" onclick="toggleBmp280(true)">Enable Sensor</button>
+        </div>
+    </div>
+
+    <!-- 4. DS3231 RTC -->
+    <div class="card">
+        <div class="card-title">
+            <span><i class="fa-solid fa-clock"></i> Real-Time Clock</span>
+            <span class="badge-tag badge-info">I2C (0x68)</span>
+        </div>
+        <div style="margin: 0.5rem 0;">
+            <div style="font-size: 1.4rem; font-weight: 700; font-family: 'JetBrains Mono', monospace;" id="sensorRtc">--</div>
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5; border-top: 1px solid var(--border-light); padding-top: 0.5rem;">
+            <div><strong>Component:</strong> DS3231 High-Precision RTC</div>
+            <div><strong>Feature:</strong> Battery-backed timekeeper (CR2032)</div>
+            <div><strong>Drift:</strong> &lt; 2 minutes per year accuracy</div>
+        </div>
+    </div>
+
+    <!-- 5. Door Sensor -->
+    <div class="card">
+        <div class="card-title">
+            <span><i class="fa-solid fa-door-closed"></i> Door / Lid Sensor</span>
+            <span class="badge-tag badge-info">GPIO Interrupt</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:baseline; margin: 0.5rem 0;">
+            <div style="font-size: 2rem; font-weight: 700; font-family: 'JetBrains Mono', monospace;" id="sensorDoor">Closed</div>
+            <span class="badge-tag badge-success" id="sensorDoorBadge">Secure</span>
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5; border-top: 1px solid var(--border-light); padding-top: 0.5rem;">
+            <div><strong>Component:</strong> Magnetic Reed Switch / Hall Sensor</div>
+            <div><strong>Behavior:</strong> Triggers immediate buzzer on lid opening</div>
+        </div>
+    </div>
+
+    <!-- 6. Battery Sensing Circuit (Disabled) -->
+    <div class="card" style="opacity: 0.85; border-style: dashed;">
+        <div class="card-title">
+            <span><i class="fa-solid fa-car-battery"></i> Battery Sensing Circuit</span>
+            <span class="badge-tag badge-disabled">Inactive</span>
+        </div>
+        <div style="margin: 0.5rem 0;">
+            <div style="font-size: 1.4rem; font-weight: 700; color: #94a3b8;">Feature Disabled</div>
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5; border-top: 1px solid var(--border-light); padding-top: 0.5rem;">
+            <div><strong>Hardware Status:</strong> Voltage divider sensing circuit not connected.</div>
+            <div><strong>Requirement:</strong> Kept disabled until voltage sensing circuit is added and tested.</div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Sensor Readings Table -->
+<div class="card">
+    <div class="card-title">
+        <span><i class="fa-solid fa-list"></i> Recent Sensor Log Stream</span>
+        <span class="badge-tag badge-info">Last 20 Packets</span>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Log ID</th>
+                    <th>RTC Date &amp; Time (DS3231)</th>
+                    <th>Temperature (DS18B20)</th>
+                    <th>Humidity (AHT20)</th>
+                    <th>Pressure (BMP280)</th>
+                    <th>Door Sensor</th>
+                    <th>Buzzer</th>
+                    <th>Data Source</th>
+                </tr>
+            </thead>
+            <tbody id="sensorReadingsBody">
+                <!-- Dynamically loaded -->
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function onHardwareDataUpdated(data) {
+        const latest = data.latest || {};
+        const hw = data.hardware_status || {};
+
+        document.getElementById("sensorTemp").textContent = `${latest.temperature ?? '--'} °C`;
+        const tempBadge = document.getElementById("sensorTempBadge");
+        if (tempBadge) {
+            tempBadge.textContent = latest.temp_status ?? 'Safe';
+            if (latest.temp_status === 'High Temperature') {
+                tempBadge.className = 'badge-tag badge-danger';
+            } else if (latest.temp_status === 'Low Temperature') {
+                tempBadge.className = 'badge-tag badge-warning';
+            } else {
+                tempBadge.className = 'badge-tag badge-success';
+            }
+        }
+
+        document.getElementById("sensorHumidity").textContent = `${latest.humidity ?? '--'} %`;
+
+        const pressVal = document.getElementById("sensorPressure");
+        const pressBadge = document.getElementById("sensorPressureBadge");
+        if (hw.bmp280_enabled && latest.pressure !== null && latest.pressure !== undefined) {
+            pressVal.textContent = `${latest.pressure} hPa`;
+            pressBadge.textContent = "Enabled";
+            pressBadge.className = "badge-tag badge-success";
+        } else {
+            pressVal.textContent = "Disabled";
+            pressBadge.textContent = "Sensor Off";
+            pressBadge.className = "badge-tag badge-disabled";
+        }
+
+        document.getElementById("sensorRtc").textContent = latest.rtc_timestamp || '--';
+
+        const doorEl = document.getElementById("sensorDoor");
+        const doorBadge = document.getElementById("sensorDoorBadge");
+        doorEl.textContent = latest.door_status ?? 'Closed';
+        doorEl.style.color = (latest.door_status === 'Open') ? '#ef4444' : '#10b981';
+        doorBadge.textContent = (latest.door_status === 'Open') ? 'Lid Open Alert' : 'Secure';
+        doorBadge.className = (latest.door_status === 'Open') ? 'badge-tag badge-danger' : 'badge-tag badge-success';
+
+        // Render readings table
+        const tbody = document.getElementById("sensorReadingsBody");
+        if (tbody && data.history) {
+            const reversed = [...data.history].reverse();
+            tbody.innerHTML = reversed.map(r => `
+                <tr>
+                    <td><code>#${r.id}</code></td>
+                    <td><strong>${r.rtc_timestamp || r.timestamp}</strong></td>
+                    <td style="font-weight:700; color:${(r.temperature < 2.0 || r.temperature > 8.0) ? '#dc2626' : '#0f766e'};">
+                        ${r.temperature} °C
+                    </td>
+                    <td>${r.humidity} %</td>
+                    <td>${r.pressure ? r.pressure + ' hPa' : '<span style="color:#94a3b8;">Disabled</span>'}</td>
+                    <td><span style="color:${r.door_status === 'Open' ? '#ef4444' : '#10b981'}; font-weight:600;">${r.door_status}</span></td>
+                    <td>
+                        ${r.buzzer_active ? 
+                            '<span class="badge-tag badge-danger"><i class="fa-solid fa-volume-high"></i> ACTIVE</span>' : 
+                            '<span class="badge-tag badge-success">Silent</span>'
+                        }
+                    </td>
+                    <td><small style="color:${r.data_source === 'ESP32_HARDWARE' ? '#10b981' : '#f59e0b'}; font-weight:600;">${r.data_source}</small></td>
+                </tr>
+            `).join('');
+        }
+    }
+
+    async function toggleBmp280(enable) {
+        await fetch('/api/hardware/toggle-bmp280', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ enabled: enable })
+        });
+        fetchHardwareTelemetry();
+    }
+</script>
+{% endblock %}

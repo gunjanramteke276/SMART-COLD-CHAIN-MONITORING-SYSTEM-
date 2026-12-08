@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Smart Cold Chain IoT Monitor{% endblock %}</title>
+    <!-- Fonts & FontAwesome -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Chart.js for simple temperature monitoring graph -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dashboard-layout">
+    <!-- Collapsible Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon">
+                <i class="fa-solid fa-snowflake"></i>
+            </div>
+            <div class="brand-text">
+                <span class="brand-title">ColdChain IoT</span>
+                <span class="brand-subtitle">Vaccine Monitor</span>
+            </div>
+            <button class="sidebar-toggle-btn" id="sidebarToggle" title="Toggle Sidebar">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+        </div>
+
+        <!-- Hardware Status Badge in Sidebar -->
+        <div class="device-pill-box">
+            <div class="device-pill-header">
+                <span class="pulse-indicator" id="sidebarEsp32Dot"></span>
+                <span id="sidebarDataSourceLabel">SIMULATED SENSORS</span>
+            </div>
+            <div class="device-pill-sub">Target: ESP32 + DS18B20</div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="nav-section-title">Navigation</div>
+            <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                <i class="fa-solid fa-chart-line"></i>
+                <span>Main Dashboard</span>
+            </a>
+            <a href="{{ url_for('sensors') }}" class="nav-item {% if request.endpoint == 'sensors' %}active{% endif %}">
+                <i class="fa-solid fa-microchip"></i>
+                <span>Sensor Monitoring</span>
+            </a>
+            <a href="{{ url_for('alerts') }}" class="nav-item {% if request.endpoint == 'alerts' %}active{% endif %}">
+                <i class="fa-solid fa-bell"></i>
+                <span>Alerts &amp; Buzzer</span>
+                <span class="badge-pill-danger" id="navAlertCount">0</span>
+            </a>
+            <a href="{{ url_for('device_status') }}" class="nav-item {% if request.endpoint == 'device_status' %}active{% endif %}">
+                <i class="fa-solid fa-network-wired"></i>
+                <span>Device Status</span>
+            </a>
+        </nav>
+
+        <!-- Hardware Simulation Tray (Clearly labeled as simulation tool) -->
+        <div class="simulation-tray">
+            <div class="tray-title">
+                <i class="fa-solid fa-flask"></i> Sensor Simulation
+            </div>
+            <div class="sim-actions">
+                <button class="btn btn-sm btn-sim" id="btnSimStep" title="Simulate Normal Reading">
+                    <i class="fa-solid fa-forward-step"></i> Next (Safe)
+                </button>
+                <button class="btn btn-sm btn-sim-danger" id="btnSimHigh" title="Simulate Temp Excursion >8°C">
+                    <i class="fa-solid fa-arrow-up"></i> Temp &gt; 8°C
+                </button>
+            </div>
+            <div class="sim-actions" style="margin-top: 0.35rem;">
+                <button class="btn btn-sm btn-sim-warning" id="btnSimDoor" title="Simulate Door Opening">
+                    <i class="fa-solid fa-door-open"></i> Door Open
+                </button>
+                <button class="btn btn-sm btn-sim" id="btnSimLow" title="Simulate Temp Below 2°C">
+                    <i class="fa-solid fa-arrow-down"></i> Temp &lt; 2°C
+                </button>
+            </div>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="user-chip">
+                <div class="avatar-circle">
+                    {{ session.get('full_name', 'Operator')[:1] }}
+                </div>
+                <div class="user-details">
+                    <span class="user-name">{{ session.get('full_name', 'Healthcare Operator') }}</span>
+                    <span class="user-role-badge">{{ session.get('role', 'Operator') }}</span>
+                </div>
+            </div>
+            <a href="{{ url_for('logout') }}" class="btn-logout" title="Sign Out">
+                <i class="fa-solid fa-right-from-bracket"></i>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="topbar-menu-btn" id="mobileMenuToggle">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <div class="facility-meta">
+                    <i class="fa-solid fa-hospital"></i>
+                    <span>{{ session.get('facility', 'Primary Health Centre') }}</span>
+                </div>
+            </div>
+
+            <div class="topbar-right">
+                <!-- DS3231 RTC Time Display -->
+                <div class="rtc-time-display">
+                    <i class="fa-regular fa-clock"></i>
+                    <span>RTC (DS3231): <strong id="topbarRtcTime">--</strong></span>
+                </div>
+                <!-- Buzzer Indicator -->
+                <div class="buzzer-status-pill" id="topbarBuzzerPill">
+                    <i class="fa-solid fa-volume-xmark"></i>
+                    <span id="topbarBuzzerText">Buzzer: Quiet</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Simulated Data Notice Banner -->
+        <div class="data-source-banner" id="dataSourceNotice">
+            <i class="fa-solid fa-circle-info"></i>
+            <span id="dataSourceBannerText">
+                <strong>Notice:</strong> Displaying simulated sensor readings. Connect ESP32 to <code>/api/esp32/telemetry</code> for live physical hardware data.
+            </span>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="alert-container">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            <span>{{ message }}</span>
+                            <button class="alert-close-btn" onclick="this.parentElement.remove()">&times;</button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <main class="page-content">
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="app-footer">
+            <div>
+                <strong>Smart Cold Chain Monitoring System</strong> &bull; Hardware Prototype
+            </div>
+            <div class="footer-tags">
+                <span class="badge-tag">DS18B20 Temp</span>
+                <span class="badge-tag">AHT20 Humidity</span>
+                <span class="badge-tag">BMP280 Pressure</span>
+                <span class="badge-tag">DS3231 RTC</span>
+                <span class="badge-tag">16x2 LCD</span>
+                <span class="badge-tag">Buzzer</span>
+            </div>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

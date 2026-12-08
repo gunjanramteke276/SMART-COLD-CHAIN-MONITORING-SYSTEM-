@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Alerts &amp; Buzzer Events - Smart Cold Chain IoT Monitor{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title">
+        <h1>Hardware Alerts &amp; Buzzer Event Log</h1>
+        <p>Notifications triggered by DS18B20 temperature thresholds (&gt;8°C, &lt;2°C) and door switch state.</p>
+    </div>
+    <div class="page-actions">
+        <button class="btn btn-outline" onclick="clearAllAlerts()">
+            <i class="fa-solid fa-check-double"></i> Acknowledge All
+        </button>
+    </div>
+</div>
+
+<!-- Buzzer Alert Trigger Summary Banner -->
+<div class="card" style="border-left: 6px solid #00a389; margin-bottom: 1.5rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+        <div>
+            <h3 style="font-size:1.05rem; font-weight:700; color:var(--navy-900); margin-bottom:0.25rem;">
+                <i class="fa-solid fa-bullhorn" style="color:var(--teal-500); margin-right:0.4rem;"></i>
+                Active Buzzer Conditions (Hardware Audio Indicator)
+            </h3>
+            <p style="font-size:0.82rem; color:var(--text-secondary);">
+                When triggered, the physical buzzer sounds and website displays prominent critical notifications.
+            </p>
+        </div>
+        <div style="display:flex; gap:0.5rem;">
+            <span class="badge-tag badge-danger">High Temp (&gt;8°C)</span>
+            <span class="badge-tag badge-warning">Low Temp (&lt;2°C)</span>
+            <span class="badge-tag badge-danger">Door Open Event</span>
+        </div>
+    </div>
+</div>
+
+<!-- Alert Filters -->
+<div class="card" style="padding: 0.85rem 1.25rem; margin-bottom: 1.25rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+        <div style="display:flex; gap:0.4rem; align-items:center;">
+            <span style="font-size:0.82rem; font-weight:600; color:var(--text-secondary); margin-right:0.4rem;">Filter:</span>
+            <button class="btn btn-sm btn-outline active" onclick="applyAlertFilter('ALL', this)">All</button>
+            <button class="btn btn-sm btn-outline" onclick="applyAlertFilter('HIGH_TEMP', this)">High Temp</button>
+            <button class="btn btn-sm btn-outline" onclick="applyAlertFilter('LOW_TEMP', this)">Low Temp</button>
+            <button class="btn btn-sm btn-outline" onclick="applyAlertFilter('DOOR_OPEN', this)">Door Open</button>
+        </div>
+        <div style="font-size:0.8rem; color:var(--text-secondary);">
+            Showing active and resolved hardware alerts
+        </div>
+    </div>
+</div>
+
+<!-- Alerts Table -->
+<div class="card">
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Alert ID</th>
+                    <th>Severity</th>
+                    <th>Alert Type</th>
+                    <th>Trigger Description</th>
+                    <th>Temp at Trigger</th>
+                    <th>Buzzer Sounded</th>
+                    <th>RTC Timestamp (DS3231)</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="fullAlertsBody">
+                <!-- Dynamically loaded -->
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let rawAlerts = [];
+    let activeFilter = 'ALL';
+
+    document.addEventListener("DOMContentLoaded", () => {
+        loadFullAlerts();
+    });
+
+    async function loadFullAlerts() {
+        try {
+            const res = await fetch('/api/telemetry/live');
+            const data = await res.json();
+            if (data.success && data.recent_alerts) {
+                rawAlerts = data.recent_alerts;
+                renderFilteredAlerts();
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    function onHardwareDataUpdated(data) {
+        if (data && data.recent_alerts) {
+            rawAlerts = data.recent_alerts;
+            renderFilteredAlerts();
+        }
+    }
+
+    function applyAlertFilter(filterType, el) {
+        activeFilter = filterType;
+        document.querySelectorAll('.btn-sm.btn-outline').forEach(b => b.classList.remove('active'));
+        if (el) el.classList.add('active');
+        renderFilteredAlerts();
+    }
+
+    function renderFilteredAlerts() {
+        const tbody = document.getElementById("fullAlertsBody");
+        if (!tbody) return;
+
+        let filtered = rawAlerts;
+        if (activeFilter !== 'ALL') {
+            filtered = rawAlerts.filter(a => a.alert_type === activeFilter);
+        }
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:2rem; color:#64748b;">No alerts matching the selected filter.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = filtered.map(a => {
+            let badgeClass = 'badge-info';
+            if (a.severity === 'Critical') badgeClass = 'badge-danger';
+            else if (a.severity === 'Warning') badgeClass = 'badge-warning';
+
+            return `
+                <tr>
+                    <td><code>#ALT-${a.id}</code></td>
+                    <td><span class="badge-tag ${badgeClass}">${a.severity}</span></td>
+                    <td><strong>${a.alert_type}</strong></td>
+                    <td>${a.message}</td>
+                    <td>${a.temperature_at_trigger ? a.temperature_at_trigger + ' °C' : 'N/A'}</td>
+                    <td>
+                        ${a.buzzer_triggered ? 
+                            '<span style="color:#ef4444; font-weight:700;"><i class="fa-solid fa-volume-high"></i> YES</span>' : 
+                            '<span style="color:#64748b;">No</span>'
+                        }
+                    </td>
+                    <td><small>${a.rtc_timestamp || a.timestamp}</small></td>
+                    <td>
+                        ${a.acknowledged ? 
+                            '<span class="badge-tag badge-success"><i class="fa-solid fa-check"></i> Acknowledged</span>' : 
+                            `<button class="btn btn-sm btn-outline" onclick="ackSingleAlert(${a.id})">Acknowledge</button>`
+                        }
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    async function ackSingleAlert(id) {
+        await fetch(`/api/alerts/acknowledge/${id}`, { method: 'POST' });
+        loadFullAlerts();
+    }
+
+    async function clearAllAlerts() {
+        await fetch('/api/alerts/clear-all', { method: 'POST' });
+        loadFullAlerts();
+    }
+</script>
+{% endblock %}

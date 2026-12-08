@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+
+{% block title %}Temperature Monitoring - Cold Chain AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title">
+        <h1>Continuous Temperature Monitoring</h1>
+        <p>High-frequency thermal sensor stream with automated excursion detection outside the WHO 2°C – 8°C safety band.</p>
+    </div>
+    <div class="page-actions">
+        <button class="btn btn-primary" id="btnForceSample">
+            <i class="fa-solid fa-arrows-rotate"></i> Poll Sensor Now
+        </button>
+    </div>
+</div>
+
+<!-- Statistical Summary Bar -->
+<div class="kpi-grid">
+    <div class="card kpi-card" style="border-left-color: #0284c7;">
+        <div class="kpi-header">
+            <span>Minimum Recorded</span>
+            <div class="kpi-icon-wrap"><i class="fa-solid fa-temperature-arrow-down"></i></div>
+        </div>
+        <div class="kpi-value" id="statMinTemp">-- °C</div>
+        <div class="kpi-footer">
+            <span class="badge-tag badge-info">Freeze Floor</span>
+        </div>
+    </div>
+
+    <div class="card kpi-card" style="border-left-color: #ef4444;">
+        <div class="kpi-header">
+            <span>Maximum Recorded</span>
+            <div class="kpi-icon-wrap"><i class="fa-solid fa-temperature-arrow-up"></i></div>
+        </div>
+        <div class="kpi-value" id="statMaxTemp">-- °C</div>
+        <div class="kpi-footer">
+            <span class="badge-tag badge-warning">Heat Ceiling</span>
+        </div>
+    </div>
+
+    <div class="card kpi-card" style="border-left-color: #00a389;">
+        <div class="kpi-header">
+            <span>Average Temperature</span>
+            <div class="kpi-icon-wrap"><i class="fa-solid fa-calculator"></i></div>
+        </div>
+        <div class="kpi-value" id="statAvgTemp">-- °C</div>
+        <div class="kpi-footer">
+            <span>Safe Mean</span>
+        </div>
+    </div>
+
+    <div class="card kpi-card" style="border-left-color: #f59e0b;">
+        <div class="kpi-header">
+            <span>Temperature Breaches</span>
+            <div class="kpi-icon-wrap"><i class="fa-solid fa-ban"></i></div>
+        </div>
+        <div class="kpi-value" id="statBreachCount" style="color: #ef4444;">0</div>
+        <div class="kpi-footer">
+            <span class="badge-tag badge-danger" id="breachBadge">0 Recorded</span>
+        </div>
+    </div>
+</div>
+
+<!-- Large Detailed Temperature Graph -->
+<div class="card" style="margin-bottom: 1.75rem;">
+    <div class="card-title">
+        <span><i class="fa-solid fa-chart-line"></i> Thermal History &amp; Threshold Excursion Analysis</span>
+        <div style="font-size: 0.8rem; display: flex; gap: 1rem; align-items: center;">
+            <span style="display:flex; align-items:center; gap:0.3rem;"><span style="display:inline-block; width:12px; height:12px; background:#00a389; border-radius:2px;"></span> Actual Temp</span>
+            <span style="display:flex; align-items:center; gap:0.3rem;"><span style="display:inline-block; width:12px; height:2px; background:red; border-top:2px dashed red;"></span> Upper Limit (8°C)</span>
+            <span style="display:flex; align-items:center; gap:0.3rem;"><span style="display:inline-block; width:12px; height:2px; background:blue; border-top:2px dashed blue;"></span> Lower Limit (2°C)</span>
+        </div>
+    </div>
+    <div style="height: 400px; position: relative;">
+        <canvas id="detailedTempChart"></canvas>
+    </div>
+</div>
+
+<!-- Telemetry Readings Log Table with Highlighting -->
+<div class="card">
+    <div class="card-title">
+        <span><i class="fa-solid fa-table-list"></i> Real-time Telemetry Data Log</span>
+        <span class="badge-tag badge-info">Sensors: DS18B20 &amp; DHT22</span>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Vaccine Internal Temp</th>
+                    <th>Ambient Temp</th>
+                    <th>Relative Humidity</th>
+                    <th>Lid State</th>
+                    <th>Battery</th>
+                    <th>Safety Status</th>
+                </tr>
+            </thead>
+            <tbody id="detailedTelemetryTable">
+                <!-- Dynamically loaded -->
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let detailedChart = null;
+
+    document.addEventListener("DOMContentLoaded", () => {
+        document.getElementById("btnForceSample")?.addEventListener("click", async () => {
+            await fetch('/api/telemetry/simulate-step', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ unit_id: activeUnitId, ambient_scenario: 'normal', door_opened: false })
+            });
+            fetchDashboardTelemetry();
+        });
+    });
+
+    function onTelemetryUpdated(data) {
+        if (!data) return;
+
+        // Update stats
+        if (data.stats) {
+            document.getElementById("statMinTemp").textContent = `${data.stats.min_temp} °C`;
+            document.getElementById("statMaxTemp").textContent = `${data.stats.max_temp} °C`;
+            document.getElementById("statAvgTemp").textContent = `${data.stats.avg_temp} °C`;
+            document.getElementById("statBreachCount").textContent = data.stats.breach_count;
+            document.getElementById("breachBadge").textContent = `${data.stats.breach_count} Outside Range`;
+        }
+
+        // Render detailed chart
+        renderDetailedChart(data.series || []);
+
+        // Render detailed table
+        renderTelemetryTable(data.series || []);
+    }
+
+    function renderDetailedChart(series) {
+        const canvas = document.getElementById("detailedTempChart");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+
+        const labels = series.map(s => s.timestamp ? s.timestamp.split(' ')[1] : '');
+        const temps = series.map(s => s.temperature);
+        const ambients = series.map(s => s.ambient_temp);
+        const upperLimit = series.map(() => 8.0);
+        const lowerLimit = series.map(() => 2.0);
+
+        if (detailedChart) {
+            detailedChart.data.labels = labels;
+            detailedChart.data.datasets[0].data = temps;
+            detailedChart.data.datasets[1].data = ambients;
+            detailedChart.data.datasets[2].data = upperLimit;
+            detailedChart.data.datasets[3].data = lowerLimit;
+            detailedChart.update('none');
+            return;
+        }
+
+        detailedChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Vaccine Temp (°C)',
+                        data: temps,
+                        borderColor: '#00a389',
+                        backgroundColor: 'rgba(0, 163, 137, 0.1)',
+                        borderWidth: 3,
+                        pointBackgroundColor: temps.map(t => (t < 2.0 || t > 8.0) ? '#ef4444' : '#00a389'),
+                        pointRadius: 4,
+                        fill: false,
+                        tension: 0.3
+                    },
+                    {
+                        label: 'Ambient Temp (°C)',
+                        data: ambients,
+                        borderColor: '#94a3b8',
+                        borderDash: [4, 4],
+                        borderWidth: 1.5,
+                        fill: false,
+                        tension: 0.3,
+                        pointRadius: 0
+                    },
+                    {
+                        label: 'Max Safe (8°C)',
+                        data: upperLimit,
+                        borderColor: '#ef4444',
+                        borderDash: [6, 6],
+                        borderWidth: 2,
+                        fill: false,
+                        pointRadius: 0
+                    },
+                    {
+                        label: 'Min Safe (2°C)',
+                        data: lowerLimit,
+                        borderColor: '#3b82f6',
+                        borderDash: [6, 6],
+                        borderWidth: 2,
+                        fill: false,
+                        pointRadius: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        min: 0,
+                        max: 18,
+                        ticks: { callback: v => `${v}°C` }
+                    }
+                }
+            }
+        });
+    }
+
+    function renderTelemetryTable(series) {
+        const tbody = document.getElementById("detailedTelemetryTable");
+        if (!tbody) return;
+
+        // display most recent on top
+        const reversed = [...series].reverse();
+
+        tbody.innerHTML = reversed.map(r => {
+            const isBreach = (r.temperature < 2.0 || r.temperature > 8.0);
+            const rowStyle = isBreach ? 'background-color: #fee2e2;' : '';
+            const statusTag = isBreach ? 
+                '<span class="badge-tag badge-danger"><i class="fa-solid fa-triangle-exclamation"></i> BREACH</span>' : 
+                '<span class="badge-tag badge-success"><i class="fa-solid fa-check"></i> SAFE</span>';
+
+            return `
+                <tr style="${rowStyle}">
+                    <td><strong>${r.timestamp}</strong></td>
+                    <td style="font-weight:700; color:${isBreach ? '#dc2626' : '#0f766e'};">${r.temperature} °C</td>
+                    <td>${r.ambient_temp} °C</td>
+                    <td>${r.humidity || '62.0'}%</td>
+                    <td><span style="color:${r.door_status === 'Open' ? 'red' : 'green'}; font-weight:600;">${r.door_status}</span></td>
+                    <td>${r.battery_pct}%</td>
+                    <td>${statusTag}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+</script>
+{% endblock %}

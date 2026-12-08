@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}Device Status &amp; Hardware Gateway - Smart Cold Chain IoT Monitor{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title">
+        <h1>Device Status &amp; ESP32 Hardware Integration</h1>
+        <p>Microcontroller connectivity, sensor bus diagnostics, and physical 16×2 LCD screen synchronization.</p>
+    </div>
+    <div class="page-actions">
+        <button class="btn btn-primary" onclick="fetchHardwareTelemetry()">
+            <i class="fa-solid fa-arrows-rotate"></i> Poll Status
+        </button>
+    </div>
+</div>
+
+<!-- Connection Status Card -->
+<div class="card" style="margin-bottom: 1.5rem;">
+    <div class="card-title">
+        <span><i class="fa-solid fa-microchip"></i> Microcontroller Connection Status</span>
+        <span class="badge-tag" id="esp32ConnBadge">Checking...</span>
+    </div>
+
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-top: 1rem;">
+        <div style="background:var(--ice-blue-50); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--ice-blue-100);">
+            <div style="font-size: 0.75rem; text-transform:uppercase; color:var(--text-secondary); font-weight:600;">Hardware Controller</div>
+            <div style="font-size: 1.15rem; font-weight:700; color:var(--navy-900); margin-top:0.25rem;">ESP32-WROOM-32</div>
+            <div style="font-size: 0.75rem; color:#64748b;">Wi-Fi 802.11 b/g/n &bull; Dual Core 240MHz</div>
+        </div>
+
+        <div style="background:var(--ice-blue-50); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--ice-blue-100);">
+            <div style="font-size: 0.75rem; text-transform:uppercase; color:var(--text-secondary); font-weight:600;">Active Ingestion Mode</div>
+            <div style="font-size: 1.15rem; font-weight:700; color:var(--navy-900); margin-top:0.25rem;" id="dataModeText">Simulated Sensors</div>
+            <div style="font-size: 0.75rem; color:#64748b;">Auto-switches to Live upon ESP32 POST</div>
+        </div>
+
+        <div style="background:var(--ice-blue-50); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--ice-blue-100);">
+            <div style="font-size: 0.75rem; text-transform:uppercase; color:var(--text-secondary); font-weight:600;">Target Cold Unit</div>
+            <div style="font-size: 1.15rem; font-weight:700; color:var(--navy-900); margin-top:0.25rem;">Active Vaccine Box</div>
+            <div style="font-size: 0.75rem; color:#64748b;">Single Storage Unit Scope</div>
+        </div>
+    </div>
+</div>
+
+<!-- Hardware Pinout & Wiring Table -->
+<div class="card">
+    <div class="card-title">
+        <span><i class="fa-solid fa-diagram-project"></i> Hardware Components &amp; Pinout Configuration</span>
+        <span class="badge-tag badge-info">Exact Project Scope</span>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Hardware Component</th>
+                    <th>Sensor Function</th>
+                    <th>Hardware Interface / Pin</th>
+                    <th>Safe Operating Corridor</th>
+                    <th>Component Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>DS18B20</strong></td>
+                    <td>Internal Vaccine Temperature</td>
+                    <td>GPIO 4 (1-Wire + 4.7k Pull-up)</td>
+                    <td>2.0°C to 8.0°C</td>
+                    <td><span class="badge-tag badge-success">Active / Monitored</span></td>
+                </tr>
+                <tr>
+                    <td><strong>AHT20</strong></td>
+                    <td>Relative Humidity Monitoring</td>
+                    <td>I2C (SDA: GPIO 21, SCL: GPIO 22)</td>
+                    <td>30% to 75% RH</td>
+                    <td><span class="badge-tag badge-success">Active / Monitored</span></td>
+                </tr>
+                <tr>
+                    <td><strong>BMP280 (Optional)</strong></td>
+                    <td>Atmospheric Pressure Sensing</td>
+                    <td>I2C (SDA: GPIO 21, SCL: GPIO 22)</td>
+                    <td>950 to 1050 hPa</td>
+                    <td>
+                        <span class="badge-tag badge-success" id="pinoutBmpStatus">Optional (Toggleable)</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td><strong>DS3231 RTC</strong></td>
+                    <td>Hardware Date and Timekeeper</td>
+                    <td>I2C (SDA: GPIO 21, SCL: GPIO 22)</td>
+                    <td>Accurate RTC Timestamp</td>
+                    <td><span class="badge-tag badge-success">Active / Synced</span></td>
+                </tr>
+                <tr>
+                    <td><strong>Magnetic Door Switch</strong></td>
+                    <td>Lid Open / Closed Detection</td>
+                    <td>GPIO 14 (Interrupt + Pull-up)</td>
+                    <td>Normally Closed (Lid Shut)</td>
+                    <td><span class="badge-tag badge-success">Active / Monitored</span></td>
+                </tr>
+                <tr>
+                    <td><strong>16×2 LCD Screen</strong></td>
+                    <td>Local Temperature &amp; Status Display</td>
+                    <td>I2C (Address 0x27)</td>
+                    <td>Line 1: Temp &amp; Hum, Line 2: Status</td>
+                    <td><span class="badge-tag badge-success">Active / Synced</span></td>
+                </tr>
+                <tr>
+                    <td><strong>Buzzer</strong></td>
+                    <td>Auditory Alert on Excursion or Door Open</td>
+                    <td>GPIO 15 (Transistor Driven)</td>
+                    <td>Silent during 2°C – 8°C</td>
+                    <td><span class="badge-tag badge-success">Active / Armed</span></td>
+                </tr>
+                <tr style="opacity: 0.75;">
+                    <td><strong>Battery Sensing Circuit</strong></td>
+                    <td>Voltage Sensing Circuit</td>
+                    <td>ADC1_CH0 (GPIO 36)</td>
+                    <td>Voltage Divider</td>
+                    <td><span class="badge-tag badge-disabled">Disabled (Pending Circuit)</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ESP32 Integration Code Snippet Card -->
+<div class="card">
+    <div class="card-title">
+        <span><i class="fa-solid fa-code"></i> ESP32 HTTP POST Integration Gateway</span>
+        <span class="badge-tag badge-info">Endpoint: /api/esp32/telemetry</span>
+    </div>
+    <p style="font-size:0.82rem; color:var(--text-secondary); margin-bottom: 0.75rem;">
+        Upload this C++ / Arduino HTTP POST snippet to your ESP32 to stream real sensor data directly to this Flask backend:
+    </p>
+
+    <pre style="background:#0a192f; color:#38bdf8; padding:1.25rem; border-radius:var(--radius-sm); font-family:'JetBrains Mono', monospace; font-size:0.78rem; overflow-x:auto; line-height:1.5;">
+// Arduino / ESP32 HTTP POST Sample Payload
+HTTPClient http;
+http.begin("http://&lt;SERVER_IP&gt;:5000/api/esp32/telemetry");
+http.addHeader("Content-Type", "application/json");
+
+// Read real physical sensors
+float temp = ds18b20.getTempCByIndex(0);
+float hum = aht20.getHumidity();
+float pres = bmp280.readPressure() / 100.0F; // hPa
+String door = (digitalRead(DOOR_PIN) == HIGH) ? "Open" : "Closed";
+String rtc = rtc_ds3231.now().timestamp();
+
+String json = "{\"temperature\":" + String(temp, 2) + 
+              ",\"humidity\":" + String(hum, 1) + 
+              ",\"pressure\":" + String(pres, 1) + 
+              ",\"door_status\":\"" + door + "\"" + 
+              ",\"rtc_timestamp\":\"" + rtc + "\"}";
+
+int httpCode = http.POST(json);
+if (httpCode &gt; 0) {
+  String response = http.getString();
+  // Server returns: {"buzzer_command": 1/0, "lcd_line1": "...", "lcd_line2": "..."}
+}
+http.end();
+    </pre>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function onHardwareDataUpdated(data) {
+        const hw = data.hardware_status || {};
+        const connBadge = document.getElementById("esp32ConnBadge");
+        const dataModeText = document.getElementById("dataModeText");
+        const pinoutBmp = document.getElementById("pinoutBmpStatus");
+
+        if (hw.esp32_connected) {
+            connBadge.textContent = "CONNECTED (LIVE)";
+            connBadge.className = "badge-tag badge-success";
+            dataModeText.textContent = "LIVE ESP32 HARDWARE";
+            dataModeText.style.color = "#10b981";
+        } else {
+            connBadge.textContent = "SIMULATION FALLBACK";
+            connBadge.className = "badge-tag badge-warning";
+            dataModeText.textContent = "SIMULATED SENSORS";
+            dataModeText.style.color = "#f59e0b";
+        }
+
+        if (pinoutBmp) {
+            pinoutBmp.textContent = hw.bmp280_enabled ? "Enabled" : "Disabled";
+            pinoutBmp.className = hw.bmp280_enabled ? "badge-tag badge-success" : "badge-tag badge-disabled";
+        }
+    }
+</script>
+{% endblock %}
