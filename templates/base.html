@@ -40,20 +40,20 @@
 
         <nav class="sidebar-nav">
             <div class="nav-section-title">Navigation</div>
-            <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+            <a href="{{ url_for('views.dashboard') }}" class="nav-item {% if request.endpoint == 'views.dashboard' %}active{% endif %}">
                 <i class="fa-solid fa-chart-line"></i>
                 <span>Main Dashboard</span>
             </a>
-            <a href="{{ url_for('sensors') }}" class="nav-item {% if request.endpoint == 'sensors' %}active{% endif %}">
+            <a href="{{ url_for('views.sensors') }}" class="nav-item {% if request.endpoint == 'views.sensors' %}active{% endif %}">
                 <i class="fa-solid fa-microchip"></i>
                 <span>Sensor Monitoring</span>
             </a>
-            <a href="{{ url_for('alerts') }}" class="nav-item {% if request.endpoint == 'alerts' %}active{% endif %}">
+            <a href="{{ url_for('views.alerts') }}" class="nav-item {% if request.endpoint == 'views.alerts' %}active{% endif %}">
                 <i class="fa-solid fa-bell"></i>
                 <span>Alerts &amp; Buzzer</span>
                 <span class="badge-pill-danger" id="navAlertCount">0</span>
             </a>
-            <a href="{{ url_for('device_status') }}" class="nav-item {% if request.endpoint == 'device_status' %}active{% endif %}">
+            <a href="{{ url_for('views.device_status') }}" class="nav-item {% if request.endpoint == 'views.device_status' %}active{% endif %}">
                 <i class="fa-solid fa-network-wired"></i>
                 <span>Device Status</span>
             </a>
@@ -92,7 +92,7 @@
                     <span class="user-role-badge">{{ session.get('role', 'Operator') }}</span>
                 </div>
             </div>
-            <a href="{{ url_for('logout') }}" class="btn-logout" title="Sign Out">
+            <a href="{{ url_for('auth.logout') }}" class="btn-logout" title="Sign Out">
                 <i class="fa-solid fa-right-from-bracket"></i>
             </a>
         </div>

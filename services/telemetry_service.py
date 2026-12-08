@@ -1,0 +1,357 @@
+"""
+Telemetry, Hardware Status, Excursion Tracking, and 16x2 LCD Formatting Service.
+Single source of truth for DS18B20, AHT20, BMP280 (optional), DS3231 RTC, Door Sensor, and Buzzer logic.
+"""
+from flask import current_app
+from extensions import db
+from database.models import (
+    Device,
+    Refrigerator,
+    Sensor,
+    Telemetry,
+    TemperatureExcursion,
+    Alert,
+    HardwareConfig,
+    current_ts,
+)
+from services.alert_service import AlertService
+from services.audit_service import AuditService
+from services.validators import NotFoundError, ValidationError, parse_float
+
+
+class TelemetryService:
+    @staticmethod
+    def get_default_device() -> Device:
+        default_uid = current_app.config.get("DEFAULT_DEVICE_UID", "ESP32-UNIT-01")
+        device = Device.query.filter_by(device_uid=default_uid).first()
+        if not device:
+            device = Device.query.first()
+        if not device:
+            raise NotFoundError("No monitoring device registered in the database.")
+        return device
+
+    @staticmethod
+    def get_hardware_config_dict() -> dict:
+        rows = HardwareConfig.query.all()
+        return {r.key: r.value for r in rows}
+
+    @staticmethod
+    def set_hardware_config(key: str, value: str, commit: bool = True):
+        cfg = db.session.get(HardwareConfig, key)
+        if cfg:
+            cfg.value = str(value)
+        else:
+            db.session.add(HardwareConfig(key=key, value=str(value)))
+        if commit:
+            db.session.commit()
+
+    @staticmethod
+    def classify_temperature(temp_c: float, min_c: float = 2.0, max_c: float = 8.0) -> str:
+        if temp_c > max_c:
+            return "High Temperature"
+        if temp_c < min_c:
+            return "Low Temperature"
+        return "Safe"
+
+    @staticmethod
+    def compute_buzzer_active(temp_c: float, door_status: str, min_c: float = 2.0, max_c: float = 8.0) -> bool:
+        return temp_c > max_c or temp_c < min_c or door_status == "Open"
+
+    @staticmethod
+    def generate_lcd_preview(latest: dict | Telemetry | None) -> dict:
+        if not latest:
+            return {"line1": "COLD CHAIN INIT ", "line2": "WAITING SENSORS "}
+
+        if isinstance(latest, Telemetry):
+            temp = latest.temperature
+            humidity = latest.humidity
+            buzzer = latest.buzzer_active
+            door_status = latest.door_status
+        else:
+            temp = latest.get("temperature", 0.0)
+            humidity = latest.get("humidity", 0.0)
+            buzzer = bool(latest.get("buzzer_active", 0))
+            door_status = latest.get("door_status", "Closed")
+
+        t_str = f"T:{temp:.1f}C"
+        h_str = f"H:{int(humidity)}%"
+        line1 = f"{t_str:<8} {h_str:>7}"[:16]
+
+        if buzzer:
+            if door_status == "Open":
+                line2 = "ALRT: DOOR OPEN!"[:16]
+            elif temp > 8.0:
+                line2 = "ALRT: HI TEMP!  "[:16]
+            else:
+                line2 = "ALRT: LOW TEMP! "[:16]
+        else:
+            door_short = "CLS" if door_status == "Closed" else "OPN"
+            line2 = f"ST:SAFE  DR:{door_short} "[:16]
+
+        return {"line1": line1, "line2": line2}
+
+    @staticmethod
+    def is_esp32_connected(device: Device | None = None) -> bool:
+        timeout = current_app.config.get("ESP32_HEARTBEAT_TIMEOUT_SEC", 20)
+        now = current_ts()
+        if device and device.last_heartbeat_at:
+            return (now - device.last_heartbeat_at).total_seconds() < timeout
+
+        cfg = db.session.get(HardwareConfig, "last_esp32_heartbeat")
+        if cfg and cfg.value:
+            try:
+                from datetime import datetime
+                hb = datetime.strptime(cfg.value, "%Y-%m-%d %H:%M:%S")
+                return (now - hb).total_seconds() < timeout
+            except ValueError:
+                return False
+        return False
+
+    @staticmethod
+    def toggle_bmp280(enabled: bool, device_id: int | None = None, user_id: int | None = None) -> Device:
+        device = db.session.get(Device, device_id) if device_id else TelemetryService.get_default_device()
+        if not device:
+            raise NotFoundError("Device not found.")
+
+        device.bmp280_enabled = bool(enabled)
+        bmp_sensor = Sensor.query.filter_by(device_id=device.id, sensor_type="PRESSURE").first()
+        if bmp_sensor:
+            bmp_sensor.is_enabled = bool(enabled)
+            bmp_sensor.status = "Active" if enabled else "Disabled"
+
+        TelemetryService.set_hardware_config("bmp280_enabled", "1" if enabled else "0", commit=False)
+        AuditService.log(
+            action="TOGGLE_BMP280",
+            entity_type="Device",
+            entity_id=device.id,
+            user_id=user_id,
+            details=f"BMP280 pressure sensor {'enabled' if enabled else 'disabled'}.",
+            commit=False,
+        )
+        db.session.commit()
+        return device
+
+    @staticmethod
+    def _sync_temperature_excursion(device: Device, refrigerator: Refrigerator, telemetry_row: Telemetry):
+        """Open, update, or close active TemperatureExcursion records based on safe thresholds."""
+        min_c = refrigerator.target_min_temp
+        max_c = refrigerator.target_max_temp
+        temp = telemetry_row.temperature
+        now = telemetry_row.recorded_at
+
+        open_exc = (
+            TemperatureExcursion.query.filter_by(
+                refrigerator_id=refrigerator.id, device_id=device.id, status="Open"
+            )
+            .order_by(TemperatureExcursion.id.desc())
+            .first()
+        )
+
+        is_high = temp > max_c
+        is_low = temp < min_c
+
+        if is_high or is_low:
+            exc_type = "HIGH_TEMP" if is_high else "LOW_TEMP"
+            if open_exc and open_exc.excursion_type == exc_type:
+                open_exc.duration_minutes = max(
+                    0.0, (now - open_exc.started_at).total_seconds() / 60.0
+                )
+                open_exc.peak_temp = max(open_exc.peak_temp or temp, temp)
+                open_exc.min_temp = min(open_exc.min_temp or temp, temp)
+                return open_exc
+
+            if open_exc and open_exc.excursion_type != exc_type:
+                open_exc.status = "Closed"
+                open_exc.ended_at = now
+                open_exc.duration_minutes = max(
+                    0.0, (now - open_exc.started_at).total_seconds() / 60.0
+                )
+
+            new_exc = TemperatureExcursion(
+                refrigerator_id=refrigerator.id,
+                device_id=device.id,
+                excursion_type=exc_type,
+                severity="Critical",
+                started_at=now,
+                duration_minutes=0.0,
+                peak_temp=temp,
+                min_temp=temp,
+                status="Open",
+                telemetry_start_id=telemetry_row.id,
+            )
+            db.session.add(new_exc)
+            db.session.flush()
+            return new_exc
+
+        # Back within safe range: close any open excursion
+        if open_exc:
+            open_exc.status = "Closed"
+            open_exc.ended_at = now
+            open_exc.duration_minutes = max(
+                0.0, (now - open_exc.started_at).total_seconds() / 60.0
+            )
+        return None
+
+    @staticmethod
+    def ingest_telemetry(
+        temperature: float,
+        humidity: float = 50.0,
+        pressure: float | None = None,
+        door_status: str = "Closed",
+        rtc_timestamp: str | None = None,
+        data_source: str = "ESP32_HARDWARE",
+        device_uid: str | None = None,
+    ) -> dict:
+        """Validate, store, and evaluate alerts/excursions for a telemetry reading."""
+        temp = round(parse_float(temperature, "temperature", min_val=-60.0, max_val=85.0), 2)
+        hum = round(parse_float(humidity, "humidity", min_val=0.0, max_val=100.0), 1)
+
+        if device_uid:
+            device = Device.query.filter_by(device_uid=device_uid).first()
+            if not device:
+                raise NotFoundError(f"Device '{device_uid}' not found.")
+        else:
+            device = TelemetryService.get_default_device()
+
+        refrigerator = device.refrigerator
+        bmp_enabled = bool(device.bmp280_enabled)
+        parsed_pressure = None
+        if pressure is not None and bmp_enabled:
+            parsed_pressure = round(parse_float(pressure, "pressure", min_val=300.0, max_val=1200.0), 1)
+
+        norm_door = str(door_status or "Closed").strip().capitalize()
+        if norm_door not in ("Closed", "Open"):
+            raise ValidationError("Field 'door_status' must be 'Closed' or 'Open'.")
+
+        now = current_ts()
+        rtc_str = str(rtc_timestamp).strip() if rtc_timestamp else now.strftime("%Y-%m-%d %H:%M:%S")
+        if not rtc_str or len(rtc_str) > 32:
+            raise ValidationError("Field 'rtc_timestamp' is invalid.")
+
+        min_c = refrigerator.target_min_temp if refrigerator else current_app.config.get("SAFE_TEMP_MIN_C", 2.0)
+        max_c = refrigerator.target_max_temp if refrigerator else current_app.config.get("SAFE_TEMP_MAX_C", 8.0)
+
+        temp_status = TelemetryService.classify_temperature(temp, min_c, max_c)
+        buzzer_active = TelemetryService.compute_buzzer_active(temp, norm_door, min_c, max_c)
+
+        row = Telemetry(
+            device_id=device.id,
+            refrigerator_id=refrigerator.id,
+            recorded_at=now,
+            rtc_timestamp=rtc_str,
+            temperature=temp,
+            humidity=hum,
+            pressure=parsed_pressure,
+            pressure_enabled=bmp_enabled,
+            door_status=norm_door,
+            buzzer_active=buzzer_active,
+            temp_status=temp_status,
+            battery_voltage=None,
+            battery_enabled=False,
+            data_source=data_source,
+            created_at=now,
+        )
+        db.session.add(row)
+        db.session.flush()
+
+        excursion = TelemetryService._sync_temperature_excursion(device, refrigerator, row)
+        excursion_id = excursion.id if excursion else None
+
+        # Evaluate alerts (preserve immediate alert generation while attaching excursion_id)
+        if temp > max_c:
+            AlertService.create_alert(
+                device_id=device.id,
+                refrigerator_id=refrigerator.id,
+                excursion_id=excursion_id,
+                alert_type="HIGH_TEMP",
+                severity="Critical",
+                message=f"High Temperature Alert: DS18B20 read {temp}°C (Exceeds {max_c}°C). Buzzer Triggered.",
+                temperature_at_trigger=temp,
+                buzzer_triggered=True,
+                rtc_timestamp=rtc_str,
+                commit=False,
+            )
+        elif temp < min_c:
+            AlertService.create_alert(
+                device_id=device.id,
+                refrigerator_id=refrigerator.id,
+                excursion_id=excursion_id,
+                alert_type="LOW_TEMP",
+                severity="Critical",
+                message=f"Low Temperature Alert: DS18B20 read {temp}°C (Below {min_c}°C). Buzzer Triggered.",
+                temperature_at_trigger=temp,
+                buzzer_triggered=True,
+                rtc_timestamp=rtc_str,
+                commit=False,
+            )
+
+        if norm_door == "Open":
+            AlertService.create_alert(
+                device_id=device.id,
+                refrigerator_id=refrigerator.id,
+                excursion_id=excursion_id,
+                alert_type="DOOR_OPEN",
+                severity="Warning",
+                message=f"Door Sensor Alert: Cold storage door opened at {rtc_str}. Buzzer Triggered.",
+                temperature_at_trigger=temp,
+                buzzer_triggered=True,
+                rtc_timestamp=rtc_str,
+                commit=False,
+            )
+
+        if data_source == "ESP32_HARDWARE":
+            device.last_heartbeat_at = now
+            TelemetryService.set_hardware_config(
+                "last_esp32_heartbeat", now.strftime("%Y-%m-%d %H:%M:%S"), commit=False
+            )
+
+        db.session.commit()
+        return {
+            "packet": row.to_dict(),
+            "lcd": TelemetryService.generate_lcd_preview(row),
+            "buzzer_command": 1 if buzzer_active else 0,
+        }
+
+    @staticmethod
+    def get_live_dashboard_payload(device_id: int | None = None) -> dict:
+        device = db.session.get(Device, device_id) if device_id else TelemetryService.get_default_device()
+        latest = (
+            Telemetry.query.filter_by(device_id=device.id).order_by(Telemetry.id.desc()).first()
+        )
+        history_rows = (
+            Telemetry.query.filter_by(device_id=device.id)
+            .order_by(Telemetry.id.desc())
+            .limit(20)
+            .all()
+        )
+        history = [r.to_dict() for r in reversed(history_rows)]
+
+        recent_alerts = [
+            a.to_dict()
+            for a in Alert.query.filter_by(device_id=device.id)
+            .order_by(Alert.id.desc())
+            .limit(5)
+            .all()
+        ]
+        active_alert_count = Alert.query.filter_by(
+            device_id=device.id, acknowledged=False
+        ).count()
+
+        is_online = TelemetryService.is_esp32_connected(device)
+        lcd = TelemetryService.generate_lcd_preview(latest)
+
+        return {
+            "success": True,
+            "latest": latest.to_dict() if latest else None,
+            "lcd": lcd,
+            "history": history,
+            "recent_alerts": recent_alerts,
+            "active_alert_count": active_alert_count,
+            "hardware_status": {
+                "device_uid": device.device_uid,
+                "esp32_connected": is_online,
+                "bmp280_enabled": bool(device.bmp280_enabled),
+                "battery_enabled": False,
+                "data_mode": "LIVE ESP32 HARDWARE" if is_online else "SIMULATED SENSORS (FALLBACK)",
+            },
+        }
