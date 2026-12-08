@@ -727,3 +727,69 @@ body {
 @media (max-width:1050px) { .summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .dashboard-columns { grid-template-columns:minmax(0,1.4fr) minmax(260px,.8fr); } }
 @media (max-width:800px) { .dashboard-columns { grid-template-columns:1fr; } .dashboard-side-column { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; } }
 @media (max-width:600px) { .dash-heading { align-items:flex-start; flex-direction:column; } .dash-heading .page-title h1 { font-size:1.45rem; } .dashboard-actions { width:100%; justify-content:space-between; gap:.5rem; } .refresh-label { font-size:.66rem; } .dashboard-actions .btn { font-size:.72rem; padding:.5rem .65rem; } .summary-grid { gap:.65rem; } .summary-card { padding:.85rem; } .summary-top { font-size:.68rem; } .summary-icon { width:30px; height:30px; } .summary-value { font-size:1.4rem; } .summary-bottom { align-items:flex-start; flex-direction:column; gap:.3rem; font-size:.65rem; } .dashboard-side-column { grid-template-columns:1fr; } .dashboard-panel { padding:.9rem; } .chart-wrap { height:210px; } .panel-heading h2 { font-size:.92rem; } }
+
+/* Vaccine catalog and batch management */
+.vaccine-page-heading { align-items:flex-end; gap:1rem; }
+.vaccine-page-heading .page-title h1 { font-size:1.7rem; }
+.vaccine-page-heading .page-title p { max-width:650px; }
+.vaccine-eyebrow { display:block; color:#0b8f79; font-size:.66rem; font-weight:700; letter-spacing:.12em; margin-bottom:.28rem; }
+.vaccine-heading-actions,.vaccine-table-tools { display:flex; align-items:center; gap:.6rem; }
+.vaccine-summary-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.9rem; margin-bottom:1.1rem; }
+.vaccine-summary-card { display:flex; align-items:center; gap:.8rem; padding:1rem; border:1px solid var(--border-color); border-radius:13px; background:#fff; box-shadow:var(--shadow-sm); }
+.vaccine-summary-icon { width:40px; height:40px; flex:none; display:grid; place-items:center; border-radius:11px; color:#0b8f79; background:#e5f7f2; }
+.vaccine-summary-blue { color:#217bb3; background:#e8f4fb; } .vaccine-summary-purple { color:#7559c5; background:#f0ecfb; } .vaccine-summary-amber { color:#b67b0c; background:#fff5df; }
+.vaccine-summary-card div { display:flex; flex-direction:column; gap:.05rem; }
+.vaccine-summary-card small { color:var(--text-secondary); font-size:.7rem; }
+.vaccine-summary-card strong { color:var(--navy-900); font:700 1.3rem 'JetBrains Mono',monospace; }
+.vaccine-notice { margin-bottom:1rem; padding:.75rem 1rem; border-radius:9px; font-size:.82rem; }
+.vaccine-notice-success { color:#126345; background:#e5f7ee; border:1px solid #bce8d0; }
+.vaccine-notice-error { color:#922b2b; background:#fff0f0; border:1px solid #ffd0d0; }
+.vaccine-catalog-panel,.vaccine-batches-panel { padding:1.2rem; border-radius:14px; }
+.vaccine-section-heading { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:1rem; }
+.vaccine-section-heading h2 { color:var(--navy-900); font-size:1.05rem; }
+.vaccine-count-label { color:var(--text-secondary); font-size:.75rem; }
+.vaccine-catalog-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:.8rem; }
+.vaccine-product-card { display:grid; grid-template-columns:42px minmax(0,1fr); gap:.65rem; padding:.9rem; border:1px solid var(--border-color); border-radius:12px; background:#fbfdfe; min-width:0; }
+.vaccine-product-mark { width:40px; height:40px; display:grid; place-items:center; color:var(--teal-600); background:#e5f7f2; border-radius:11px; }
+.vaccine-product-copy { min-width:0; }
+.vaccine-product-code { color:var(--text-muted); font:600 .63rem 'JetBrains Mono',monospace; }
+.vaccine-product-copy h3 { color:var(--navy-900); font-size:.84rem; line-height:1.35; margin:.12rem 0; }
+.vaccine-product-copy p { color:var(--text-secondary); font-size:.7rem; overflow-wrap:anywhere; }
+.vaccine-product-stats { grid-column:1 / -1; display:flex; gap:1rem; padding:.6rem 0; border-top:1px solid var(--border-light); border-bottom:1px solid var(--border-light); }
+.vaccine-product-stats span { display:flex; flex-direction:column; gap:.1rem; }
+.vaccine-product-stats small { color:var(--text-muted); font-size:.62rem; }
+.vaccine-product-stats strong { color:var(--navy-800); font-size:.72rem; }
+.vaccine-card-actions { grid-column:1 / -1; display:flex; justify-content:flex-end; align-items:center; gap:.4rem; }
+.vaccine-icon-button { width:31px; height:31px; display:inline-grid; place-items:center; background:white; border:1px solid var(--border-color); border-radius:7px; color:var(--navy-700); cursor:pointer; }
+.vaccine-icon-button:hover { background:var(--ice-blue-50); }
+.vaccine-icon-button.danger { color:#bd3c3c; }
+.vaccine-icon-button.danger:hover { background:#fff0f0; }
+.vaccine-empty-state { padding:1.25rem!important; color:var(--text-secondary); text-align:center!important; font-size:.8rem; }
+.vaccine-batch-heading { align-items:flex-end; }
+.vaccine-search { display:flex; align-items:center; gap:.45rem; min-width:245px; padding:.5rem .7rem; color:var(--text-muted); border:1px solid var(--border-color); border-radius:8px; background:white; }
+.vaccine-search input { width:100%; min-width:0; border:0; outline:0; color:var(--text-primary); font-size:.73rem; }
+.vaccine-batch-table { min-width:900px; }
+.vaccine-batch-table th { font-size:.64rem; padding:.72rem .65rem; }
+.vaccine-batch-table td { padding:.75rem .65rem; font-size:.74rem; }
+.batch-number { color:var(--navy-800); font-family:'JetBrains Mono',monospace; font-size:.7rem; }
+.storage-range { white-space:nowrap; color:#31765f; }
+.expiry-date { white-space:nowrap; }
+.expiry-date.expiring { color:#a56d04; font-weight:600; }
+.expiry-date.expired { color:#b42323; font-weight:700; }
+.dose-total { color:var(--text-muted); font-size:.66rem; }
+.batch-row-actions { display:flex; gap:.35rem; }
+.vaccine-dialog { width:min(620px,calc(100vw - 2rem)); max-width:none; max-height:calc(100vh - 2rem); margin:auto; padding:0; border:0; border-radius:16px; color:var(--text-primary); box-shadow:0 24px 70px rgba(7,28,47,.25); }
+.vaccine-dialog::backdrop { background:rgba(8,24,39,.5); backdrop-filter:blur(2px); }
+.vaccine-form { padding:1.3rem; }
+.vaccine-dialog-heading { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.1rem; }
+.vaccine-dialog-heading h2 { color:var(--navy-900); font-size:1.2rem; }
+.dialog-close { width:32px; height:32px; border:0; border-radius:8px; background:#f1f5f8; color:var(--text-secondary); font-size:1.35rem; cursor:pointer; }
+.vaccine-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.85rem; }
+.vaccine-form-grid label { display:flex; flex-direction:column; gap:.35rem; color:var(--navy-800); font-size:.72rem; font-weight:600; }
+.vaccine-form-grid input,.vaccine-form-grid select,.vaccine-form-grid textarea { width:100%; min-width:0; padding:.62rem .7rem; border:1px solid #d7e0e7; border-radius:8px; outline:0; background:white; color:var(--text-primary); font-size:.8rem; font-weight:400; }
+.vaccine-form-grid input:focus,.vaccine-form-grid select:focus,.vaccine-form-grid textarea:focus { border-color:var(--teal-500); box-shadow:0 0 0 3px rgba(0,163,137,.11); }
+.vaccine-form-grid input[readonly] { background:#f3f6f8; color:var(--text-secondary); }
+.form-span-2 { grid-column:span 2; }
+.vaccine-form-footer { display:flex; justify-content:flex-end; gap:.55rem; margin-top:1.2rem; padding-top:.9rem; border-top:1px solid var(--border-light); }
+@media (max-width:900px) { .vaccine-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .vaccine-batch-heading { align-items:flex-start; flex-direction:column; } .vaccine-table-tools { width:100%; } .vaccine-search { flex:1; } }
+@media (max-width:600px) { .vaccine-page-heading { align-items:flex-start; flex-direction:column; } .vaccine-heading-actions { width:100%; } .vaccine-heading-actions .btn { flex:1; } .vaccine-summary-grid { gap:.55rem; } .vaccine-summary-card { padding:.75rem; gap:.55rem; } .vaccine-summary-icon { width:34px; height:34px; } .vaccine-summary-card small { font-size:.62rem; } .vaccine-summary-card strong { font-size:1.05rem; } .vaccine-catalog-panel,.vaccine-batches-panel { padding:.9rem; } .vaccine-table-tools { align-items:stretch; flex-direction:column; } .vaccine-search { min-width:0; } .vaccine-form { padding:1rem; } .vaccine-form-grid { grid-template-columns:1fr; } .form-span-2 { grid-column:auto; } }

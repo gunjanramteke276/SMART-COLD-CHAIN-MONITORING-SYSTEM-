@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Vaccine Management - Smart Cold Chain Monitor{% endblock %}
+
+{% block content %}
+<section class="page-header vaccine-page-heading">
+    <div class="page-title">
+        <span class="vaccine-eyebrow">INVENTORY &amp; COLD STORAGE</span>
+        <h1>Vaccine management</h1>
+        <p>Manage vaccine details, storage temperature limits, batches, expiry dates, and available doses.</p>
+    </div>
+    <div class="vaccine-heading-actions">
+        <button class="btn btn-outline" id="refreshVaccineData"><i class="fa-solid fa-arrows-rotate"></i> Refresh</button>
+        <button class="btn btn-primary" id="addVaccineButton"><i class="fa-solid fa-plus"></i> Add vaccine</button>
+    </div>
+</section>
+
+<div class="vaccine-notice" id="vaccineNotice" role="status" aria-live="polite" hidden></div>
+
+<section class="vaccine-summary-grid" aria-label="Vaccine inventory summary">
+    <article class="vaccine-summary-card"><span class="vaccine-summary-icon"><i class="fa-solid fa-syringe"></i></span><div><small>Vaccine products</small><strong id="vaccineProductCount">—</strong></div></article>
+    <article class="vaccine-summary-card"><span class="vaccine-summary-icon vaccine-summary-blue"><i class="fa-solid fa-boxes-stacked"></i></span><div><small>Total batches</small><strong id="vaccineBatchCount">—</strong></div></article>
+    <article class="vaccine-summary-card"><span class="vaccine-summary-icon vaccine-summary-purple"><i class="fa-solid fa-cubes"></i></span><div><small>Doses in stock</small><strong id="vaccineDoseCount">—</strong></div></article>
+    <article class="vaccine-summary-card"><span class="vaccine-summary-icon vaccine-summary-amber"><i class="fa-solid fa-calendar-exclamation"></i></span><div><small>Batches expiring &lt;90 days</small><strong id="vaccineExpiryCount">—</strong></div></article>
+</section>
+
+<section class="card vaccine-catalog-panel">
+    <div class="vaccine-section-heading">
+        <div><span class="vaccine-eyebrow">PRODUCT CATALOG</span><h2>Vaccine products</h2></div>
+        <span class="vaccine-count-label" id="catalogCount">Loading…</span>
+    </div>
+    <div class="vaccine-catalog-grid" id="vaccineCatalogGrid"><div class="vaccine-empty-state">Loading vaccine products…</div></div>
+</section>
+
+<section class="card vaccine-batches-panel">
+    <div class="vaccine-section-heading vaccine-batch-heading">
+        <div><span class="vaccine-eyebrow">STOCK CONTROL</span><h2>Batch inventory</h2></div>
+        <div class="vaccine-table-tools">
+            <label class="vaccine-search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="batchSearch" placeholder="Search batch, product or manufacturer" aria-label="Search vaccine batches"></label>
+            <button class="btn btn-primary" id="addBatchButton"><i class="fa-solid fa-plus"></i> Add batch</button>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table vaccine-batch-table">
+            <thead><tr><th>Batch number</th><th>Vaccine</th><th>Manufacturer</th><th>Storage range</th><th>Expiry date</th><th>Quantity</th><th>Storage unit</th><th>Actions</th></tr></thead>
+            <tbody id="vaccineBatchRows"><tr><td colspan="8" class="vaccine-empty-state">Loading batches…</td></tr></tbody>
+        </table>
+    </div>
+</section>
+
+<dialog class="vaccine-dialog" id="vaccineDialog" aria-labelledby="vaccineDialogTitle">
+    <form id="vaccineForm" class="vaccine-form">
+        <div class="vaccine-dialog-heading"><div><span class="vaccine-eyebrow">PRODUCT DETAILS</span><h2 id="vaccineDialogTitle">Add vaccine</h2></div><button type="button" class="dialog-close" data-close-dialog="vaccineDialog" aria-label="Close">&times;</button></div>
+        <input type="hidden" name="id">
+        <div class="vaccine-form-grid">
+            <label>Vaccine name<input name="name" required maxlength="150" placeholder="e.g. BCG Vaccine"></label>
+            <label>Product code<input name="code" required maxlength="40" placeholder="e.g. VAC-BCG"></label>
+            <label class="form-span-2">Manufacturer<input name="manufacturer" required maxlength="150" placeholder="Manufacturer name"></label>
+            <label>Minimum storage temperature (°C)<input name="min_temp_c" type="number" step="0.1" required value="2"></label>
+            <label>Maximum storage temperature (°C)<input name="max_temp_c" type="number" step="0.1" required value="8"></label>
+            <label class="form-span-2">Description<textarea name="description" rows="3" placeholder="Optional notes about this vaccine"></textarea></label>
+        </div>
+        <div class="vaccine-form-footer"><button type="button" class="btn btn-outline" data-close-dialog="vaccineDialog">Cancel</button><button class="btn btn-primary" type="submit" id="saveVaccineButton">Save vaccine</button></div>
+    </form>
+</dialog>
+
+<dialog class="vaccine-dialog" id="batchDialog" aria-labelledby="batchDialogTitle">
+    <form id="batchForm" class="vaccine-form">
+        <div class="vaccine-dialog-heading"><div><span class="vaccine-eyebrow">INVENTORY DETAILS</span><h2 id="batchDialogTitle">Add vaccine batch</h2></div><button type="button" class="dialog-close" data-close-dialog="batchDialog" aria-label="Close">&times;</button></div>
+        <input type="hidden" name="id">
+        <div class="vaccine-form-grid">
+            <label>Batch number<input name="batch_number" required maxlength="80" placeholder="e.g. BCG-2026-05"></label>
+            <label>Vaccine product<select name="vaccine_id" required></select></label>
+            <label>Expiry date<input name="expiry_date" type="date" required></label>
+            <label>Quantity (doses)<input name="quantity" type="number" min="1" required></label>
+            <label class="form-span-2">Storage unit<select name="refrigerator_id" required></select></label>
+        </div>
+        <div class="vaccine-form-footer"><button type="button" class="btn btn-outline" data-close-dialog="batchDialog">Cancel</button><button class="btn btn-primary" type="submit" id="saveBatchButton">Save batch</button></div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/vaccines.js') }}"></script>
+{% endblock %}

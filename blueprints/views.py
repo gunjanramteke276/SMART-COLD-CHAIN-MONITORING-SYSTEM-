@@ -40,3 +40,10 @@ def alerts():
 def device_status():
     """Device Status Page: ESP32 hardware connection status, pin configurations, LCD preview, sensor health."""
     return render_template("device_status.html")
+
+
+@views_bp.route("/vaccines")
+@login_required
+def vaccines():
+    """Vaccine catalog, storage requirements, and batch inventory management."""
+    return render_template("vaccines.html")

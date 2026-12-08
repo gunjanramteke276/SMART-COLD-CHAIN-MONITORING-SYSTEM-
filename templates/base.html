@@ -57,6 +57,10 @@
                 <i class="fa-solid fa-network-wired"></i>
                 <span>Device Status</span>
             </a>
+            <a href="{{ url_for('views.vaccines') }}" class="nav-item {% if request.endpoint == 'views.vaccines' %}active{% endif %}">
+                <i class="fa-solid fa-syringe"></i>
+                <span>Vaccine Management</span>
+            </a>
         </nav>
 
         <!-- Hardware Simulation Tray (Clearly labeled as simulation tool) -->
