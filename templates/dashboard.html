@@ -1,147 +1,87 @@
 {% extends "base.html" %}
 
-{% block title %}Main Dashboard - Smart Cold Chain IoT Monitor{% endblock %}
+{% block title %}Dashboard - Smart Cold Chain Monitor{% endblock %}
 
 {% block content %}
-<div class="page-header">
+<section class="dash-heading">
     <div class="page-title">
-        <h1>Vaccine Cold Chain Dashboard</h1>
-        <p>Real-time physical sensor readings: DS18B20 temperature, AHT20 humidity, optional BMP280 pressure, and door state.</p>
+        <div class="eyebrow"><span class="status-dot"></span> COLD CHAIN OVERVIEW</div>
+        <h1>Vaccine storage dashboard</h1>
+        <p>Live conditions, device health, and recent activity for {{ session.get('facility', 'your facility') }}.</p>
     </div>
-    <div class="page-actions">
-        <a href="{{ url_for('views.sensors') }}" class="btn btn-primary">
-            <i class="fa-solid fa-microchip"></i> Sensor Diagnostics
-        </a>
+    <div class="dashboard-actions">
+        <span class="refresh-label"><i class="fa-regular fa-clock"></i> Updates every 3 seconds</span>
+        <a href="{{ url_for('views.sensors') }}" class="btn btn-primary"><i class="fa-solid fa-microchip"></i> Sensor diagnostics</a>
     </div>
-</div>
+</section>
 
-<!-- Primary Sensor KPIs -->
-<div class="kpi-grid">
-    <!-- Temperature (DS18B20) -->
-    <div class="card kpi-card" style="border-left-color: var(--teal-500);">
-        <div class="kpi-header">
-            <span>DS18B20 Temperature</span>
-            <div class="kpi-icon-wrap"><i class="fa-solid fa-temperature-three-quarters"></i></div>
-        </div>
-        <div class="kpi-value" id="kpiTemp">-- °C</div>
-        <div class="kpi-footer">
-            <span class="badge-tag badge-success" id="kpiTempStatus">Safe</span>
-            <span style="margin-left:0.4rem;">Safe: 2.0°C – 8.0°C</span>
-        </div>
-    </div>
+<section class="summary-grid" aria-label="Cold chain summary">
+    <article class="summary-card summary-temp">
+        <div class="summary-top"><span>Storage temperature</span><span class="summary-icon"><i class="fa-solid fa-temperature-half"></i></span></div>
+        <div class="summary-value" id="kpiTemp">-- <small>°C</small></div>
+        <div class="summary-bottom"><span class="badge-tag badge-success" id="kpiTempStatus">Waiting for data</span><span>Safe range 2–8°C</span></div>
+    </article>
+    <article class="summary-card summary-humidity">
+        <div class="summary-top"><span>Relative humidity</span><span class="summary-icon"><i class="fa-solid fa-droplet"></i></span></div>
+        <div class="summary-value" id="kpiHumidity">-- <small>%</small></div>
+        <div class="summary-bottom"><span>AHT20 sensor</span><span id="humidityUpdated">Latest reading</span></div>
+    </article>
+    <article class="summary-card summary-device">
+        <div class="summary-top"><span>Device connection</span><span class="summary-icon"><i class="fa-solid fa-tower-broadcast"></i></span></div>
+        <div class="summary-value summary-word" id="dashboardDeviceState">Simulated</div>
+        <div class="summary-bottom"><span class="badge-tag badge-info" id="dashboardSourceBadge">Fallback data</span><span id="dashboardDeviceId">ESP32</span></div>
+    </article>
+    <article class="summary-card summary-alerts">
+        <div class="summary-top"><span>Unacknowledged alerts</span><span class="summary-icon"><i class="fa-solid fa-bell"></i></span></div>
+        <div class="summary-value" id="dashboardAlertCount">0</div>
+        <div class="summary-bottom"><span id="dashboardAlertSummary">No pending alerts</span><a href="{{ url_for('views.alerts') }}">Review alerts <i class="fa-solid fa-arrow-right"></i></a></div>
+    </article>
+</section>
 
-    <!-- Humidity (AHT20) -->
-    <div class="card kpi-card" style="border-left-color: #0284c7;">
-        <div class="kpi-header">
-            <span>AHT20 Humidity</span>
-            <div class="kpi-icon-wrap"><i class="fa-solid fa-droplet"></i></div>
-        </div>
-        <div class="kpi-value" id="kpiHumidity">-- %</div>
-        <div class="kpi-footer">
-            <span class="badge-tag badge-info">Relative Humidity</span>
-        </div>
-    </div>
-
-    <!-- Pressure (BMP280 - Optional) -->
-    <div class="card kpi-card" style="border-left-color: #8b5cf6;">
-        <div class="kpi-header">
-            <span>BMP280 Pressure (Opt)</span>
-            <div class="kpi-icon-wrap"><i class="fa-solid fa-gauge"></i></div>
-        </div>
-        <div class="kpi-value" id="kpiPressure">-- hPa</div>
-        <div class="kpi-footer">
-            <span class="badge-tag badge-info" id="kpiPressureBadge">Barometric (hPa)</span>
-        </div>
-    </div>
-
-    <!-- Door Sensor -->
-    <div class="card kpi-card" style="border-left-color: #f59e0b;">
-        <div class="kpi-header">
-            <span>Storage Door State</span>
-            <div class="kpi-icon-wrap"><i class="fa-solid fa-door-closed"></i></div>
-        </div>
-        <div class="kpi-value" id="kpiDoor" style="color: #10b981;">Closed</div>
-        <div class="kpi-footer">
-            <span class="badge-tag badge-success" id="kpiDoorStatus">Normal Secure</span>
-        </div>
-    </div>
-
-    <!-- Battery Sensing Circuit (Disabled as requested) -->
-    <div class="card kpi-card" style="border-left-color: #94a3b8; opacity: 0.85;">
-        <div class="kpi-header">
-            <span>Battery Sensing</span>
-            <div class="kpi-icon-wrap"><i class="fa-solid fa-battery-slash"></i></div>
-        </div>
-        <div class="kpi-value" style="color: #94a3b8; font-size: 1.3rem;">Disabled</div>
-        <div class="kpi-footer">
-            <span class="badge-tag badge-disabled">Pending Circuit Wiring</span>
-        </div>
-    </div>
-</div>
-
-<!-- Simple Monitoring Graph & 16x2 LCD Module Display -->
-<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.25rem; margin-bottom: 1.5rem;">
-    <!-- Simple Temperature Graph -->
-    <div class="card" style="margin-bottom: 0;">
-        <div class="card-title">
-            <span><i class="fa-solid fa-chart-line"></i> Temperature Monitoring History (DS18B20)</span>
-            <span class="badge-tag badge-info">Safe Band: 2°C – 8°C</span>
-        </div>
-        <div style="height: 290px; position: relative;">
-            <canvas id="simpleTempChart"></canvas>
-        </div>
-    </div>
-
-    <!-- Hardware 16x2 LCD Display Emulation & Buzzer Widget -->
-    <div class="card" style="margin-bottom: 0; display:flex; flex-direction:column; justify-content:space-between;">
-        <div>
-            <div class="card-title">
-                <span><i class="fa-solid fa-tv"></i> 16×2 LCD Screen</span>
-                <span class="badge-tag badge-info">HD44780 I2C</span>
+<section class="dashboard-columns">
+    <div class="dashboard-main-column">
+        <article class="card dashboard-panel">
+            <div class="panel-heading"><div><span class="section-kicker">ENVIRONMENT</span><h2>Temperature history</h2></div><span class="badge-tag badge-info">Safe band · 2°C–8°C</span></div>
+            <div class="chart-wrap"><canvas id="simpleTempChart"></canvas></div>
+        </article>
+        <article class="card dashboard-panel readings-panel">
+            <div class="panel-heading"><div><span class="section-kicker">TELEMETRY</span><h2>Recent sensor readings</h2></div><a href="{{ url_for('views.sensors') }}" class="text-link">Sensor details <i class="fa-solid fa-arrow-right"></i></a></div>
+            <div class="table-responsive">
+                <table class="data-table readings-table">
+                    <thead><tr><th>Time</th><th>Temperature</th><th>Humidity</th><th>Pressure</th><th>Door</th><th>Source</th></tr></thead>
+                    <tbody id="dashboardReadingsBody"><tr><td colspan="6" class="empty-state">Waiting for sensor readings…</td></tr></tbody>
+                </table>
             </div>
-            <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.75rem;">
-                Shows exact lines sent to the physical 16×2 LCD display:
-            </p>
-            <div class="lcd-module">
-                <div class="lcd-line" id="lcdLine1">T: 4.5C  H: 58%</div>
-                <div class="lcd-line" id="lcdLine2">ST:SAFE  DR:CLS </div>
+        </article>
+        <article class="card dashboard-panel alert-panel">
+            <div class="panel-heading"><div><span class="section-kicker">NEEDS ATTENTION</span><h2>Alert summary</h2></div><a href="{{ url_for('views.alerts') }}" class="text-link">All alerts <i class="fa-solid fa-arrow-right"></i></a></div>
+            <div class="alert-summary-strip"><div><strong id="alertCriticalCount">0</strong><span>Critical</span></div><div><strong id="alertWarningCount">0</strong><span>Warnings</span></div><div><strong id="alertAckCount">0</strong><span>Acknowledged</span></div></div>
+            <div class="table-responsive">
+                <table class="data-table"><thead><tr><th>Severity</th><th>Type</th><th>Notification</th><th>Time</th><th>Action</th></tr></thead><tbody id="dashboardAlertsBody"><tr><td colspan="5" class="empty-state">Loading alerts…</td></tr></tbody></table>
             </div>
-        </div>
+        </article>
+    </div>
 
-        <div style="margin-top: 1.25rem; background: var(--ice-blue-50); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 0.85rem;">
-            <div style="font-size: 0.8rem; font-weight: 600; color: var(--navy-800); margin-bottom: 0.3rem;">
-                <i class="fa-solid fa-bullhorn"></i> Hardware Buzzer Logic:
-            </div>
-            <ul style="font-size: 0.75rem; color: var(--text-secondary); margin-left: 1.2rem; line-height: 1.4;">
-                <li>Triggers if DS18B20 &gt; 8.0°C</li>
-                <li>Triggers if DS18B20 &lt; 2.0°C</li>
-                <li>Triggers if Door Sensor is OPEN</li>
+    <aside class="dashboard-side-column">
+        <article class="card dashboard-panel device-panel">
+            <div class="panel-heading"><div><span class="section-kicker">HARDWARE</span><h2>Device status</h2></div><a href="{{ url_for('views.device_status') }}" class="icon-link" aria-label="Device details"><i class="fa-solid fa-arrow-up-right-from-square"></i></a></div>
+            <div class="device-hero"><span class="device-illustration"><i class="fa-solid fa-snowflake"></i></span><div><strong id="deviceStatusTitle">Sensor simulator</strong><span id="deviceStatusSubtitle">Awaiting telemetry</span></div><span class="device-live-dot" id="deviceLiveDot"></span></div>
+            <ul class="device-status-list">
+                <li><span><i class="fa-solid fa-microchip"></i> ESP32 connection</span><strong id="deviceConnectionValue">Checking</strong></li>
+                <li><span><i class="fa-solid fa-gauge-high"></i> BMP280 pressure</span><strong id="pressureStatusValue">Checking</strong></li>
+                <li><span><i class="fa-solid fa-battery-slash"></i> Battery sensing</span><strong>Disabled</strong></li>
+                <li><span><i class="fa-solid fa-door-closed"></i> Storage door</span><strong id="doorStatusValue">--</strong></li>
+                <li><span><i class="fa-solid fa-volume-high"></i> Buzzer</span><strong id="buzzerStatusValue">Quiet</strong></li>
             </ul>
-        </div>
-    </div>
-</div>
-
-<!-- Active Alerts Section -->
-<div class="card">
-    <div class="card-title">
-        <span><i class="fa-solid fa-triangle-exclamation"></i> Active Hardware Alerts</span>
-        <a href="{{ url_for('views.alerts') }}" class="btn btn-sm btn-outline">View All Alerts</a>
-    </div>
-    <div class="table-responsive">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>Severity</th>
-                    <th>Alert Type</th>
-                    <th>Sensor Notification</th>
-                    <th>RTC Timestamp</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody id="dashboardAlertsBody">
-                <!-- Dynamically populated -->
-            </tbody>
-        </table>
-    </div>
-</div>
+            <div class="device-reading"><span>Current pressure</span><strong id="kpiPressure">-- <small>hPa</small></strong></div>
+            <div class="lcd-preview"><div class="lcd-caption"><i class="fa-solid fa-display"></i> LCD preview</div><div class="lcd-module"><div class="lcd-line" id="lcdLine1">T: --.-C H: --%</div><div class="lcd-line" id="lcdLine2">WAITING SENSORS</div></div></div>
+        </article>
+        <article class="card dashboard-panel quick-links-panel">
+            <div class="panel-heading"><div><span class="section-kicker">QUICK ACCESS</span><h2>Monitoring tools</h2></div></div>
+            <a class="quick-link" href="{{ url_for('views.sensors') }}"><span><i class="fa-solid fa-wave-square"></i></span><div><strong>Sensor diagnostics</strong><small>Readings and configuration</small></div><i class="fa-solid fa-chevron-right"></i></a>
+            <a class="quick-link" href="{{ url_for('views.alerts') }}"><span><i class="fa-solid fa-bell"></i></span><div><strong>Alerts &amp; buzzer</strong><small>Review and acknowledge events</small></div><i class="fa-solid fa-chevron-right"></i></a>
+            <a class="quick-link" href="{{ url_for('views.device_status') }}"><span><i class="fa-solid fa-network-wired"></i></span><div><strong>Device status</strong><small>Connection and hardware details</small></div><i class="fa-solid fa-chevron-right"></i></a>
+        </article>
+    </aside>
+</section>
 {% endblock %}

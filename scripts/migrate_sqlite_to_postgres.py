@@ -304,6 +304,7 @@ def migrate_data(source_sqlite: str, target_uri: str) -> dict:
         raise
     finally:
         session.close()
+        engine.dispose()
         src_conn.close()
 
 

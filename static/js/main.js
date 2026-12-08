@@ -98,6 +98,11 @@ async function fetchHardwareTelemetry() {
 
         if (document.getElementById("dashboardAlertsBody")) {
             renderDashboardAlerts(data.recent_alerts || []);
+            updateDashboardAlertSummary(data);
+        }
+
+        if (document.getElementById("dashboardReadingsBody")) {
+            renderDashboardReadings(data.history || []);
         }
 
         // Trigger page-specific hooks if defined
@@ -153,6 +158,16 @@ function updateHardwareUI(data) {
         }
     }
 
+    setText("dashboardDeviceState", hwStatus.esp32_connected ? "Connected" : "Simulated");
+    setText("dashboardSourceBadge", hwStatus.esp32_connected ? "Live hardware" : "Fallback data");
+    setText("dashboardDeviceId", hwStatus.device_uid || "ESP32 device");
+    setText("deviceStatusTitle", hwStatus.esp32_connected ? "ESP32 hardware" : "Sensor simulator");
+    setText("deviceStatusSubtitle", hwStatus.esp32_connected ? "Live telemetry received" : "Using simulated readings");
+    setText("deviceConnectionValue", hwStatus.esp32_connected ? "Online" : "Simulated");
+    setText("pressureStatusValue", hwStatus.bmp280_enabled ? "Enabled" : "Disabled");
+    const liveDot = document.getElementById("deviceLiveDot");
+    if (liveDot) liveDot.classList.toggle("offline", !hwStatus.esp32_connected);
+
     // 4. Update Navigation Alert Badge
     const navAlert = document.getElementById("navAlertCount");
     if (navAlert) {
@@ -181,6 +196,7 @@ function updateHardwareUI(data) {
     }
 
     if (humEl) humEl.textContent = `${latest.humidity ?? '--'} %`;
+    setText("humidityUpdated", latest.rtc_timestamp ? `Updated ${latest.rtc_timestamp.slice(-8)}` : "Latest reading");
 
     if (pressEl) {
         if (hwStatus.bmp280_enabled && latest.pressure !== null && latest.pressure !== undefined) {
@@ -191,6 +207,8 @@ function updateHardwareUI(data) {
             pressEl.style.color = "#94a3b8";
         }
     }
+    setText("doorStatusValue", latest.door_status || "--");
+    setText("buzzerStatusValue", latest.buzzer_active === 1 ? "Active" : "Quiet");
 
     if (doorEl) {
         doorEl.textContent = latest.door_status ?? 'Closed';
@@ -208,6 +226,42 @@ function updateHardwareUI(data) {
         lcdLine1.textContent = lcd.line1 || "COLD CHAIN INIT ";
         lcdLine2.textContent = lcd.line2 || "WAITING SENSORS ";
     }
+}
+
+function setText(id, value) {
+    const element = document.getElementById(id);
+    if (element) element.textContent = value;
+}
+
+function updateDashboardAlertSummary(data) {
+    const alerts = data.recent_alerts || [];
+    const pending = alerts.filter(a => !a.acknowledged && !a.resolved);
+    const critical = pending.filter(a => String(a.severity).toLowerCase() === "critical").length;
+    const warning = pending.filter(a => String(a.severity).toLowerCase() === "warning").length;
+    const acknowledged = alerts.filter(a => a.acknowledged || a.resolved).length;
+    setText("dashboardAlertCount", data.active_alert_count ?? pending.length);
+    setText("dashboardAlertSummary", pending.length ? `${critical} critical · ${warning} warnings` : "No pending alerts");
+    setText("alertCriticalCount", critical);
+    setText("alertWarningCount", warning);
+    setText("alertAckCount", acknowledged);
+}
+
+function renderDashboardReadings(history) {
+    const body = document.getElementById("dashboardReadingsBody");
+    if (!body) return;
+    const rows = (history || []).slice(-6).reverse();
+    if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="6" class="empty-state">No sensor readings available yet.</td></tr>';
+        return;
+    }
+    body.innerHTML = rows.map(row => {
+        const time = row.rtc_timestamp || row.timestamp || row.recorded_at || "--";
+        const shortTime = time.length > 16 ? time.slice(5, 16) : time;
+        const pressure = row.pressure === null || row.pressure === undefined ? "—" : `${row.pressure} hPa`;
+        const source = String(row.data_source || "SIMULATED").includes("HARDWARE") ? "ESP32" : "Simulated";
+        const doorClass = row.door_status === "Open" ? "badge-danger" : "badge-success";
+        return `<tr><td>${shortTime}</td><td><strong>${row.temperature ?? "—"}°C</strong></td><td>${row.humidity ?? "—"}%</td><td>${pressure}</td><td><span class="badge-tag ${doorClass}">${row.door_status || "—"}</span></td><td>${source}</td></tr>`;
+    }).join("");
 }
 
 function renderSimpleTempChart(history) {

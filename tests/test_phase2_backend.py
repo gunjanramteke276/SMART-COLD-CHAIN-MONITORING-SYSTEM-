@@ -81,7 +81,7 @@ class Phase2BackendTestCase(unittest.TestCase):
             self.assertIn(f"CREATE TABLE {table.name}", ddl)
             for idx in table.indexes:
                 idx_ddl = str(CreateIndex(idx).compile(dialect=pg_dialect))
-                self.assertIn("CREATE INDEX", idx_ddl)
+                self.assertRegex(idx_ddl, r"CREATE (UNIQUE )?INDEX")
 
     def test_02_orm_relationships_and_foreign_keys(self):
         """Verify relational navigation across all 14 models."""
