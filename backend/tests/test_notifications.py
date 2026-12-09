@@ -158,6 +158,73 @@ def test_read_state_and_ownership(client, seeded):
     assert client.get("/api/notifications/unread-count", headers=_headers(nurse_a)).json() == {"count": 0}
 
 
+def test_acknowledged_alert_is_not_escalated(client, seeded, db_session):
+    from app.db.base import utcnow
+    from app.models.alert import Alert
+
+    officer = _sign_in(client, "MO-1001", TEMP_PASSWORD)
+    nurse_a = _sign_in(client, "NR-2001", TEMP_PASSWORD)
+
+    _, device_id = _container_and_device(client, officer, seeded["phc_a"], "ILR-NT-05")
+    assert _post_reading(client, officer, device_id, 11.0).status_code == 201
+
+    alert = db_session.query(Alert).one()
+    alert.opened_at = utcnow() - timedelta(minutes=120)
+    db_session.commit()
+
+    acked = client.post(f"/api/alerts/{alert.id}/acknowledge", headers=_headers(nurse_a))
+    assert acked.status_code == 200
+
+    created = client.post("/api/notifications/escalate", headers=_headers(officer))
+    assert created.status_code == 200
+    assert created.json() == []
+    assert client.get("/api/notifications", headers=_headers(officer)).json() == []
+
+
+def test_escalation_follows_the_phc_of_the_alert(client, seeded, db_session):
+    from app.db.base import utcnow
+    from app.models.alert import Alert
+
+    officer = _sign_in(client, "MO-1001", TEMP_PASSWORD)
+    nurse_a = _sign_in(client, "NR-2001", TEMP_PASSWORD)
+    nurse_b = _sign_in(client, "NR-2002", TEMP_PASSWORD)
+
+    _, device_id = _container_and_device(client, officer, seeded["phc_b"], "ILR-NT-06")
+    assert _post_reading(client, officer, device_id, 11.0).status_code == 201
+
+    # Only the nurse of that PHC gets the opened message.
+    assert client.get("/api/notifications", headers=_headers(nurse_a)).json() == []
+    assert len(client.get("/api/notifications", headers=_headers(nurse_b)).json()) == 1
+
+    alert = db_session.query(Alert).one()
+    alert.opened_at = utcnow() - timedelta(minutes=75)
+    db_session.commit()
+
+    client.post("/api/notifications/escalate", headers=_headers(officer))
+    assert len(client.get("/api/notifications", headers=_headers(nurse_b)).json()) == 2
+    assert client.get("/api/notifications", headers=_headers(nurse_a)).json() == []
+    assert len(client.get("/api/notifications", headers=_headers(officer)).json()) == 1
+
+
+def test_sensor_offline_alert_notifies_the_nurse(client, seeded, db_session):
+    from app.db.base import utcnow
+    from app.models.sensor import SensorDevice
+
+    officer = _sign_in(client, "MO-1001", TEMP_PASSWORD)
+    nurse_a = _sign_in(client, "NR-2001", TEMP_PASSWORD)
+
+    _, device_id = _container_and_device(client, officer, seeded["phc_a"], "ILR-NT-07")
+    device = db_session.get(SensorDevice, device_id)
+    device.last_seen_at = utcnow() - timedelta(hours=2)
+    db_session.commit()
+
+    assert client.post("/api/alerts/evaluate", headers=_headers(officer)).status_code == 200
+
+    items = client.get("/api/notifications", headers=_headers(nurse_a)).json()
+    assert [item["kind"] for item in items] == ["ALERT_OPENED"]
+    assert items[0]["title"] == "New alert: Sensor offline"
+
+
 def test_daily_digest_is_sent_once_per_day(client, seeded):
     officer = _sign_in(client, "MO-1001", TEMP_PASSWORD)
 
@@ -182,3 +249,45 @@ def test_daily_digest_is_sent_once_per_day(client, seeded):
 
     inbox = client.get("/api/notifications", headers=_headers(officer)).json()
     assert [item["kind"] for item in inbox] == ["DAILY_DIGEST"]
+
+
+def test_digest_counts_batches_that_expire_soon(client, seeded):
+    from datetime import date, timedelta as td
+
+    officer = _sign_in(client, "MO-1001", TEMP_PASSWORD)
+    container_id, _ = _container_and_device(client, officer, seeded["phc_a"], "ILR-NT-08")
+
+    vaccine = client.post(
+        "/api/vaccines",
+        headers=_headers(officer),
+        json={
+            "code": "VAC-NT-01",
+            "name": "Vaccine NT",
+            "category": "Routine",
+            "doses_per_vial": 10,
+            "is_freeze_sensitive": True,
+            "is_heat_sensitive": True,
+            "storage_requirement": {"min_temp_c": 2.0, "max_temp_c": 8.0},
+        },
+    )
+    assert vaccine.status_code == 201, vaccine.text
+
+    soon = (date.today() + td(days=10)).isoformat()
+    record = client.post(
+        "/api/inventory",
+        headers=_headers(officer),
+        json={
+            "phc_id": seeded["phc_a"],
+            "container_id": container_id,
+            "vaccine_id": vaccine.json()["id"],
+            "batch_number": "BATCH-SOON",
+            "expiry_date": soon,
+            "received_date": date.today().isoformat(),
+            "quantity_doses": 40,
+        },
+    )
+    assert record.status_code == 201, record.text
+
+    digest = client.get("/api/notifications/digest", headers=_headers(officer)).json()
+    assert digest["expiring_batches"] == 1
+    assert "Batches expiring within 30 days: 1" in digest["summary"]

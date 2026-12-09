@@ -59,6 +59,17 @@ class TokenPair(BaseModel):
     user: UserOut
 
 
+class UserUpdateRequest(BaseModel):
+    full_name: str | None = Field(default=None, min_length=2, max_length=120)
+    email: EmailStr | None = None
+    is_active: bool | None = None
+    phc_ids: list[str] | None = Field(default=None, min_length=1, max_length=20)
+
+
+class PasswordResetRequest(BaseModel):
+    temporary_password: str = Field(min_length=1, max_length=128)
+
+
 class UserCreateRequest(BaseModel):
     employee_code: str = Field(min_length=3, max_length=20, pattern=r"^[A-Za-z0-9_-]+$")
     full_name: str = Field(min_length=2, max_length=120)

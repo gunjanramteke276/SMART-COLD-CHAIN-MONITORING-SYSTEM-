@@ -20,7 +20,7 @@ record of vaccine stock.
 | 7 | Alerts, risk and precautionary actions | Completed |
 | 8 | Reports and exports | Completed |
 | 9 | Notifications and escalation | Completed |
-| 10 | (later phase) | Not started |
+| 10 | Users and access management | Completed |
 | 11 | ESP32 hardware | Not started |
 
 ---
@@ -116,6 +116,35 @@ that expire within 30 days, for the PHCs of the user.
 - `POST /api/notifications/escalate` (Medical Officer only)
 
 Open `http://127.0.0.1:5173/notifications` to see the page. Both roles can use it.
+
+---
+
+## Phase 10: Users and access management
+
+A Medical Officer can add users, change their name and email, move them to
+another PHC, stop an account and set a new temporary password. The API for
+creating users already existed. This phase adds the change and reset routes and
+the page.
+
+| Rule | Result |
+| :--- | :--- |
+| Assign a PHC that is not yours | `403 PHC_FORBIDDEN` |
+| Deactivate your own account | `400 CANNOT_DEACTIVATE_SELF` |
+| Change your own PHC list | `400 CANNOT_CHANGE_OWN_PHCS` |
+| Reset your own password here | `400 USE_CHANGE_PASSWORD` |
+| Weak temporary password | `422 WEAK_PASSWORD` |
+
+A password reset and a deactivation both end every open session of that user.
+Each change writes a `USER_UPDATED` or `PASSWORD_RESET` entry to the audit trail.
+The employee code and the role cannot change after creation.
+
+### Phase 10 API
+
+- `GET /api/users`, `POST /api/users`
+- `PATCH /api/users/{id}` (fields: `full_name`, `email`, `is_active`, `phc_ids`)
+- `POST /api/users/{id}/reset-password`
+
+Open `http://127.0.0.1:5173/users` to see the page. Medical Officer only.
 
 ---
 

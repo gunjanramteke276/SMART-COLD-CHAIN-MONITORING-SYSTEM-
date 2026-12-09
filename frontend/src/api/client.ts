@@ -401,6 +401,46 @@ export async function fetchMe(): Promise<MeResponse> {
   return apiRequest<MeResponse>("/auth/me");
 }
 
+export async function fetchUsers(): Promise<User[]> {
+  return apiRequest<User[]>("/users");
+}
+
+export async function createUser(payload: {
+  employee_code: string;
+  full_name: string;
+  email?: string | null;
+  role: Role;
+  phc_ids: string[];
+  temporary_password: string;
+}): Promise<User> {
+  return apiRequest<User>("/users", { method: "POST", body: JSON.stringify(payload) });
+}
+
+export async function updateUser(
+  userId: string,
+  payload: {
+    full_name?: string;
+    email?: string | null;
+    is_active?: boolean;
+    phc_ids?: string[];
+  },
+): Promise<User> {
+  return apiRequest<User>(`/users/${encodeURIComponent(userId)}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function resetUserPassword(
+  userId: string,
+  temporaryPassword: string,
+): Promise<User> {
+  return apiRequest<User>(`/users/${encodeURIComponent(userId)}/reset-password`, {
+    method: "POST",
+    body: JSON.stringify({ temporary_password: temporaryPassword }),
+  });
+}
+
 export async function fetchPhcs(): Promise<PHC[]> {
   return apiRequest<PHC[]>("/phcs");
 }

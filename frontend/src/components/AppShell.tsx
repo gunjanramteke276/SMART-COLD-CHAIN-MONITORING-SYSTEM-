@@ -92,6 +92,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               <NavLink to="/reports" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
                 Reports
               </NavLink>
+              <NavLink to="/users" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
+                Users
+              </NavLink>
               <NavLink to="/profile" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
                 Profile
               </NavLink>
