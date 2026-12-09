@@ -6,6 +6,77 @@ record of vaccine stock.
 
 ---
 
+## Phase 1 stack (in progress)
+
+Phase 1 adds a new API and web client next to the Flask app. The Flask app stays
+on port 5000 until the new pages reach parity.
+
+| Part | Stack | Port |
+| :--- | :--- | :--- |
+| API | FastAPI, SQLAlchemy, MySQL, Alembic | 8000 |
+| Web client | React, TypeScript, Vite | 5173 |
+
+### Run the API
+
+1. Create the MySQL schema and user (MySQL 8):
+
+   ```sql
+   CREATE DATABASE coldchain CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE USER 'coldchain_user'@'localhost' IDENTIFIED BY 'change-me';
+   GRANT ALL PRIVILEGES ON coldchain.* TO 'coldchain_user'@'localhost';
+   ```
+
+2. Copy `backend/.env.example` to `backend/.env` and set `DATABASE_URL`.
+   Set `SECRET_KEY` to a long random value.
+
+3. Install, migrate and seed:
+
+   ```bash
+   pip install -r backend/requirements.txt
+   cd backend
+   python -m alembic upgrade head
+   python -m app.scripts.seed
+   python -m uvicorn app.main:app --reload --port 8000
+   ```
+
+### Run the web client
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://127.0.0.1:5173`. The Vite dev server proxies `/api` to port 8000.
+
+### Phase 1 demo accounts
+
+All use the temporary password `Coldchain#2026` and must change it at first
+sign-in.
+
+| Code | Role | Assigned PHCs |
+| :--- | :--- | :--- |
+| MO-1001 | Medical Officer | PHC-ND-01, PHC-WR-02 |
+| NR-2001 | Nurse | PHC-ND-01 |
+| NR-2002 | Nurse | PHC-WR-02 |
+
+### Phase 1 API
+
+- `POST /api/auth/login`, `/refresh`, `/logout`, `/change-password`
+- `GET /api/auth/me`
+- `GET /api/phcs`, `GET /api/phcs/{id}` (assigned PHCs only)
+- `GET /api/users`, `POST /api/users` (Medical Officer only)
+- `GET /api/health`
+
+Backend tests:
+
+```bash
+cd backend
+python -m pytest
+```
+
+---
+
 ## Hardware
 
 | Component | Sensor / Module | Function |
@@ -130,6 +201,8 @@ blueprints/            auth, views, telemetry API, alerts API, resources API, re
 templates/             Jinja pages
 static/                CSS and JavaScript
 tests/                 backend tests (python -m unittest discover -s tests)
+backend/               Phase 1 FastAPI service, Alembic migrations, pytest tests
+frontend/              Phase 1 React + TypeScript client
 ```
 
 ---
