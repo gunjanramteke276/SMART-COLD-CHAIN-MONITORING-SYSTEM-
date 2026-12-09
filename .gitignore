@@ -7,3 +7,4 @@ env/
 .env.*
 !.env.example
 coldchain.db
+models/ml/*.joblib

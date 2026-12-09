@@ -92,11 +92,11 @@
     <aside class="dashboard-side-column">
         <article class="card dashboard-panel risk-panel" id="riskEngineCard">
             <div class="panel-heading">
-                <div><span class="section-kicker">RISK ENGINE</span><h2>Cold chain risk</h2></div>
+                <div><span class="section-kicker">AI PREDICTION ENGINE</span><h2>Cold chain risk</h2></div>
                 <span class="badge-tag badge-success" id="riskLevelBadge">Low Risk</span>
             </div>
             <div class="risk-score-row">
-                <div><small>Rule-based score</small><strong id="riskScoreValue">0 <small>/ 100</small></strong></div>
+                <div><small>AI risk score</small><strong id="riskScoreValue">0 <small>/ 100</small></strong></div>
                 <div class="risk-meter" aria-hidden="true"><div class="risk-meter-fill risk-low" id="riskMeterFill" style="width:0%;"></div></div>
             </div>
             <p class="risk-summary-text" id="riskSummaryText">Evaluating cold chain telemetry…</p>
@@ -104,6 +104,18 @@
                 <li class="risk-warning-ok"><i class="fa-solid fa-circle-check"></i> No active risk warnings.</li>
             </ul>
             <div class="risk-recommendation" id="riskRecommendation">Continue routine cold chain monitoring.</div>
+            <div class="risk-summary-text">Prediction confidence: <strong id="predictionConfidence">—</strong></div>
+            <div class="risk-summary-text" id="environmentalInsightsSummary">Environmental insights will appear with telemetry.</div>
+            <ul class="risk-warnings-list" id="environmentalInsightsList"></ul>
+        </article>
+        <article class="card dashboard-panel prediction-panel">
+            <div class="panel-heading"><div><span class="section-kicker">MACHINE LEARNING</span><h2>Temperature forecast</h2></div><span class="badge-tag badge-info">Next 2 hours</span></div>
+            <div class="chart-wrap chart-wrap-sm"><canvas id="predictedTempChart" aria-label="Predicted temperature for the next two hours"></canvas></div>
+            <div class="risk-summary-text" id="predictionValues">30 min: — · 1 hour: — · 2 hours: —</div>
+        </article>
+        <article class="card dashboard-panel vaccine-risk-panel">
+            <div class="panel-heading"><div><span class="section-kicker">VACCINE STORAGE</span><h2>Vaccine risk assessment</h2></div></div>
+            <ul class="risk-warnings-list" id="vaccineRiskList"><li class="risk-warning-ok">No vaccine batch assessment available.</li></ul>
         </article>
         <article class="card dashboard-panel device-panel">
             <div class="panel-heading"><div><span class="section-kicker">HARDWARE</span><h2>Device status</h2></div><a href="{{ url_for('views.device_status') }}" class="icon-link" aria-label="Device details"><i class="fa-solid fa-arrow-up-right-from-square"></i></a></div>

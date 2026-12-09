@@ -142,6 +142,51 @@ def evaluate_cold_chain_risk():
     return jsonify({"success": True, "device_uid": device.device_uid, **assessment})
 
 
+@resources_bp.route("/api/predictions/temperature", methods=["GET"])
+@login_required
+def predict_future_temperature():
+    from services.prediction_service import PredictionService
+    from services.telemetry_service import TelemetryService
+
+    device_id = request.args.get("device_id")
+    device = DeviceService.get(parse_int(device_id, "device_id", 1)) if device_id else TelemetryService.get_default_device()
+    return jsonify(PredictionService.forecast(device))
+
+
+@resources_bp.route("/api/predictions/vaccine-risk", methods=["GET"])
+@login_required
+def predict_vaccine_risk():
+    from services.prediction_service import PredictionService
+
+    refrigerator_id = request.args.get("refrigerator_id")
+    vaccine_id = request.args.get("vaccine_id")
+    batch_id = request.args.get("batch_id")
+    return jsonify(PredictionService.evaluate_vaccine_risks(
+        refrigerator_id=parse_int(refrigerator_id, "refrigerator_id", 1) if refrigerator_id else None,
+        vaccine_id=parse_int(vaccine_id, "vaccine_id", 1) if vaccine_id else None,
+        batch_id=parse_int(batch_id, "batch_id", 1) if batch_id else None,
+    ))
+
+
+@resources_bp.route("/api/predictions/environmental-insights", methods=["GET"])
+@login_required
+def get_environmental_insights():
+    from services.prediction_service import PredictionService
+    from services.telemetry_service import TelemetryService
+
+    device_id = request.args.get("device_id")
+    device = DeviceService.get(parse_int(device_id, "device_id", 1)) if device_id else TelemetryService.get_default_device()
+    return jsonify(PredictionService.environmental_insights(device))
+
+
+@resources_bp.route("/api/predictions/retrain", methods=["POST"])
+@login_required
+def retrain_prediction_models():
+    from services.prediction_service import PredictionService
+
+    return jsonify({"success": True, **PredictionService.retrain()})
+
+
 @resources_bp.route("/api/audit-logs", methods=["GET"])
 @login_required
 def list_audit_logs():

@@ -13,6 +13,7 @@
  */
 
 let simpleTempChart = null;
+let predictedTempChart = null;
 let pollTimer = null;
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -391,10 +392,10 @@ function renderDashboardRisk(risk) {
     badge.className = "badge-tag";
     meter.className = "risk-meter-fill";
 
-    if (level === "High Risk") {
+    if (level === "High Risk" || level === "High" || level === "Critical Risk" || level === "Critical") {
         badge.classList.add("badge-danger");
         meter.classList.add("risk-high");
-    } else if (level === "Medium Risk") {
+    } else if (level === "Medium Risk" || level === "Medium") {
         badge.classList.add("badge-warning");
         meter.classList.add("risk-medium");
     } else {
@@ -406,6 +407,21 @@ function renderDashboardRisk(risk) {
     meter.style.width = `${Math.min(100, Math.max(4, score))}%`;
     if (summaryEl) summaryEl.textContent = risk.summary || "";
     if (recommendationEl) recommendationEl.textContent = risk.recommendation || "";
+
+    const confidenceEl = document.getElementById("predictionConfidence");
+    if (confidenceEl) confidenceEl.textContent = risk.confidence == null ? "—" : `${risk.confidence}% (${risk.temperature_prediction?.confidence_label || "model estimate"})`;
+    renderPredictedTemperature(risk.temperature_prediction);
+    const insights = risk.environmental_insights || [];
+    const insightSummary = document.getElementById("environmentalInsightsSummary");
+    const insightList = document.getElementById("environmentalInsightsList");
+    if (insightSummary) insightSummary.textContent = risk.anomaly_detected ? "An unusual environmental pattern was detected." : (insights.length ? `${insights.length} environmental trend insight${insights.length === 1 ? "" : "s"} detected.` : "No abnormal environmental changes detected.");
+    if (insightList) insightList.innerHTML = insights.slice(0, 4).map(item => `<li class="risk-warn-${String(item.severity || "info").toLowerCase()}"><i class="fa-solid fa-wave-square"></i> ${escapeRiskHtml(item.message)}</li>`).join("");
+    const factors = (risk.contributing_factors || []).slice(0, 3);
+    if (insightList && factors.length) {
+        const factorText = factors.map(item => `${String(item.feature).replaceAll("_", " ")} ${(Number(item.importance) * 100).toFixed(0)}%`).join(" · ");
+        insightList.insertAdjacentHTML("beforeend", `<li class="risk-warn-info"><i class="fa-solid fa-chart-simple"></i> Model factors: ${escapeRiskHtml(factorText)}</li>`);
+    }
+    renderVaccineRisk(risk.vaccine_risks || []);
 
     const warnings = risk.warnings || [];
     if (!warnings.length) {
@@ -419,6 +435,43 @@ function renderDashboardRisk(risk) {
             severity === "warning" ? "risk-warn-warning" : "risk-warn-info";
         const icon = severity === "critical" ? "fa-circle-exclamation" : "fa-triangle-exclamation";
         return `<li class="${cls}"><i class="fa-solid ${icon}"></i> <span>${escapeRiskHtml(warning.message)}</span></li>`;
+    }).join("");
+}
+
+function renderPredictedTemperature(forecast) {
+    if (!forecast) return;
+    const canvas = document.getElementById("predictedTempChart");
+    if (!canvas || typeof Chart === "undefined") return;
+    const labels = forecast.labels || ["Now", "30 min", "1 hour", "2 hours"];
+    const values = forecast.values || [];
+    if (predictedTempChart) {
+        predictedTempChart.data.labels = labels;
+        predictedTempChart.data.datasets[0].data = values;
+        predictedTempChart.update("none");
+    } else {
+        predictedTempChart = new Chart(canvas.getContext("2d"), {
+            type: "line",
+            data: { labels, datasets: [{ label: "Predicted temperature (°C)", data: values,
+                borderColor: "#7559c5", backgroundColor: "rgba(117,89,197,.12)",
+                borderWidth: 2.5, pointRadius: 3, tension: .3, fill: true }] },
+            options: { responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { title: { display: true, text: "°C" } } } }
+        });
+    }
+    setText("predictionValues", `30 min: ${forecast.predictions?.["30m"] ?? "—"}°C · 1 hour: ${forecast.predictions?.["60m"] ?? "—"}°C · 2 hours: ${forecast.predictions?.["120m"] ?? "—"}°C`);
+}
+
+function renderVaccineRisk(items) {
+    const list = document.getElementById("vaccineRiskList");
+    if (!list) return;
+    if (!items.length) {
+        list.innerHTML = '<li class="risk-warning-ok"><i class="fa-solid fa-circle-check"></i> No vaccine batches assigned to this unit.</li>';
+        return;
+    }
+    list.innerHTML = items.slice(0, 5).map(item => {
+        const severity = item.risk_level === "Critical" || item.risk_level === "High" ? "critical" : item.risk_level === "Medium" ? "warning" : "info";
+        return `<li class="risk-warn-${severity}"><i class="fa-solid fa-syringe"></i> <span><strong>${escapeRiskHtml(item.vaccine_name)}</strong> · ${escapeRiskHtml(item.risk_level)} (${Number(item.risk_score)}/100)<br>${escapeRiskHtml(item.summary)}</span></li>`;
     }).join("");
 }
 
