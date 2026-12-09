@@ -90,6 +90,21 @@
     </div>
 
     <aside class="dashboard-side-column">
+        <article class="card dashboard-panel risk-panel" id="riskEngineCard">
+            <div class="panel-heading">
+                <div><span class="section-kicker">RISK ENGINE</span><h2>Cold chain risk</h2></div>
+                <span class="badge-tag badge-success" id="riskLevelBadge">Low Risk</span>
+            </div>
+            <div class="risk-score-row">
+                <div><small>Rule-based score</small><strong id="riskScoreValue">0 <small>/ 100</small></strong></div>
+                <div class="risk-meter" aria-hidden="true"><div class="risk-meter-fill risk-low" id="riskMeterFill" style="width:0%;"></div></div>
+            </div>
+            <p class="risk-summary-text" id="riskSummaryText">Evaluating cold chain telemetry…</p>
+            <ul class="risk-warnings-list" id="riskWarningsList">
+                <li class="risk-warning-ok"><i class="fa-solid fa-circle-check"></i> No active risk warnings.</li>
+            </ul>
+            <div class="risk-recommendation" id="riskRecommendation">Continue routine cold chain monitoring.</div>
+        </article>
         <article class="card dashboard-panel device-panel">
             <div class="panel-heading"><div><span class="section-kicker">HARDWARE</span><h2>Device status</h2></div><a href="{{ url_for('views.device_status') }}" class="icon-link" aria-label="Device details"><i class="fa-solid fa-arrow-up-right-from-square"></i></a></div>
             <div class="device-hero"><span class="device-illustration"><i class="fa-solid fa-snowflake"></i></span><div><strong id="deviceStatusTitle">Sensor simulator</strong><span id="deviceStatusSubtitle">Awaiting telemetry</span></div><span class="device-live-dot" id="deviceLiveDot"></span></div>

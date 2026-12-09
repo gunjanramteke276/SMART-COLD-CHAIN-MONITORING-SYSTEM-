@@ -105,6 +105,10 @@ async function fetchHardwareTelemetry() {
             renderDashboardReadings(data.history || []);
         }
 
+        if (document.getElementById("riskEngineCard") && data.risk_assessment) {
+            renderDashboardRisk(data.risk_assessment);
+        }
+
         // Trigger page-specific hooks if defined
         if (typeof onHardwareDataUpdated === "function") {
             onHardwareDataUpdated(data);
@@ -370,4 +374,56 @@ function renderDashboardAlerts(alerts) {
 async function ackAlert(alertId) {
     await fetch(`/api/alerts/acknowledge/${alertId}`, { method: 'POST' });
     fetchHardwareTelemetry();
+}
+
+function renderDashboardRisk(risk) {
+    const badge = document.getElementById("riskLevelBadge");
+    const scoreEl = document.getElementById("riskScoreValue");
+    const meter = document.getElementById("riskMeterFill");
+    const summaryEl = document.getElementById("riskSummaryText");
+    const listEl = document.getElementById("riskWarningsList");
+    const recommendationEl = document.getElementById("riskRecommendation");
+    if (!badge || !scoreEl || !meter || !listEl) return;
+
+    const level = risk.risk_level || "Low Risk";
+    const score = Number(risk.risk_score || 0);
+    badge.textContent = level;
+    badge.className = "badge-tag";
+    meter.className = "risk-meter-fill";
+
+    if (level === "High Risk") {
+        badge.classList.add("badge-danger");
+        meter.classList.add("risk-high");
+    } else if (level === "Medium Risk") {
+        badge.classList.add("badge-warning");
+        meter.classList.add("risk-medium");
+    } else {
+        badge.classList.add("badge-success");
+        meter.classList.add("risk-low");
+    }
+
+    scoreEl.innerHTML = `${score} <small>/ 100</small>`;
+    meter.style.width = `${Math.min(100, Math.max(4, score))}%`;
+    if (summaryEl) summaryEl.textContent = risk.summary || "";
+    if (recommendationEl) recommendationEl.textContent = risk.recommendation || "";
+
+    const warnings = risk.warnings || [];
+    if (!warnings.length) {
+        listEl.innerHTML = '<li class="risk-warning-ok"><i class="fa-solid fa-circle-check"></i> No active risk warnings.</li>';
+        return;
+    }
+
+    listEl.innerHTML = warnings.map(warning => {
+        const severity = String(warning.severity || "Info").toLowerCase();
+        const cls = severity === "critical" ? "risk-warn-critical" :
+            severity === "warning" ? "risk-warn-warning" : "risk-warn-info";
+        const icon = severity === "critical" ? "fa-circle-exclamation" : "fa-triangle-exclamation";
+        return `<li class="${cls}"><i class="fa-solid ${icon}"></i> <span>${escapeRiskHtml(warning.message)}</span></li>`;
+    }).join("");
+}
+
+function escapeRiskHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[character]);
 }

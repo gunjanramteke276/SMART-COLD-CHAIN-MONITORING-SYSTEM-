@@ -125,6 +125,22 @@ def get_refrigerator_details(refrig_id: int):
     return jsonify({"success": True, **details})
 
 
+@resources_bp.route("/api/risk/evaluate", methods=["GET"])
+@login_required
+def evaluate_cold_chain_risk():
+    from services.risk_engine import ColdChainRiskEngine
+    from services.telemetry_service import TelemetryService
+
+    device_id = request.args.get("device_id")
+    device = (
+        DeviceService.get(parse_int(device_id, "device_id", 1))
+        if device_id
+        else TelemetryService.get_default_device()
+    )
+    assessment = ColdChainRiskEngine.evaluate(device, device.refrigerator)
+    return jsonify({"success": True, "device_uid": device.device_uid, **assessment})
+
+
 @resources_bp.route("/api/audit-logs", methods=["GET"])
 @login_required
 def list_audit_logs():

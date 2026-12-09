@@ -22,6 +22,22 @@ from services.validators import NotFoundError, ValidationError, parse_float
 
 class TelemetryService:
     @staticmethod
+    def get_latest_reading(device_id: int | None = None, refrigerator_id: int | None = None) -> Telemetry | None:
+        query = Telemetry.query
+        if device_id is not None:
+            query = query.filter_by(device_id=device_id)
+        if refrigerator_id is not None:
+            query = query.filter_by(refrigerator_id=refrigerator_id)
+        return query.order_by(Telemetry.recorded_at.desc(), Telemetry.id.desc()).first()
+
+    @staticmethod
+    def get_recent_readings(device_id: int | None = None, limit: int = 30) -> list[Telemetry]:
+        query = Telemetry.query
+        if device_id is not None:
+            query = query.filter_by(device_id=device_id)
+        return query.order_by(Telemetry.recorded_at.desc(), Telemetry.id.desc()).limit(limit).all()
+
+    @staticmethod
     def get_default_device() -> Device:
         default_uid = current_app.config.get("DEFAULT_DEVICE_UID", "ESP32-UNIT-01")
         device = Device.query.filter_by(device_uid=default_uid).first()
@@ -444,6 +460,9 @@ class TelemetryService:
         is_online = TelemetryService.is_esp32_connected(device)
         lcd = TelemetryService.generate_lcd_preview(latest)
 
+        from services.risk_engine import ColdChainRiskEngine
+        risk_assessment = ColdChainRiskEngine.evaluate(device, device.refrigerator, latest)
+
         return {
             "success": True,
             "latest": latest.to_dict() if latest else None,
@@ -451,6 +470,7 @@ class TelemetryService:
             "history": history,
             "recent_alerts": recent_alerts,
             "active_alert_count": active_alert_count,
+            "risk_assessment": risk_assessment,
             "hardware_status": {
                 "device_uid": device.device_uid,
                 "esp32_connected": is_online,
