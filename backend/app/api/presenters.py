@@ -2,13 +2,14 @@
 
 from sqlalchemy.orm import Session
 
+from app.models.audit import AuditLog
 from app.models.container import Container
 from app.models.inventory import ContainerVaccineRecord
 from app.models.phc import PHC
 from app.models.user import User
 from app.models.vaccine import VaccineMaster
 from app.schemas.auth import MeResponse, PHCOut, TokenPair, UserOut
-from app.schemas.core import ContainerOut, InventoryRecordOut, StorageRequirementOut, VaccineOut
+from app.schemas.core import AuditLogOut, ContainerOut, InventoryRecordOut, StorageRequirementOut, VaccineOut
 from app.services.access import assigned_phcs
 
 
@@ -121,4 +122,20 @@ def to_inventory_out(record: ContainerVaccineRecord) -> InventoryRecordOut:
         notes=record.notes,
         submitted_at=record.submitted_at,
         reviewed_at=record.reviewed_at,
+    )
+
+
+def to_audit_log_out(entry: AuditLog) -> AuditLogOut:
+    return AuditLogOut(
+        id=entry.id,
+        user_id=entry.user_id,
+        user_name=entry.user.full_name if entry.user else None,
+        phc_id=entry.phc_id,
+        action=entry.action,
+        entity_type=entry.entity_type,
+        entity_id=entry.entity_id,
+        previous_value=entry.previous_value,
+        new_value=entry.new_value,
+        reason=entry.reason,
+        created_at=entry.created_at,
     )

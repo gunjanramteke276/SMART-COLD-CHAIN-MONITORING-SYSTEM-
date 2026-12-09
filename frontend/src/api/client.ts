@@ -356,10 +356,35 @@ export async function updateInventoryRecord(
     container_id?: string;
     quantity_doses?: number;
     notes?: string;
+    reason?: string;
   },
 ): Promise<InventoryRecord> {
   return apiRequest<InventoryRecord>(`/inventory/${encodeURIComponent(recordId)}`, {
     method: "PATCH",
     body: JSON.stringify(payload),
+  });
+}
+
+export async function approveInventoryRecord(recordId: string, reason?: string): Promise<InventoryRecord> {
+  return apiRequest<InventoryRecord>(`/inventory/${encodeURIComponent(recordId)}/approve`, {
+    method: "POST",
+    body: JSON.stringify({ reason: reason || undefined }),
+  });
+}
+
+export async function rejectInventoryRecord(recordId: string, reason: string): Promise<InventoryRecord> {
+  return apiRequest<InventoryRecord>(`/inventory/${encodeURIComponent(recordId)}/reject`, {
+    method: "POST",
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export async function updateContainerStatus(
+  containerId: string,
+  status: ContainerStatus,
+): Promise<Container> {
+  return apiRequest<Container>(`/containers/${encodeURIComponent(containerId)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
   });
 }

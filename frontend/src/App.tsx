@@ -8,6 +8,7 @@ import { ContainersPage } from "./pages/ContainersPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { InventoryPage } from "./pages/InventoryPage";
 import { LoginPage } from "./pages/LoginPage";
+import { NurseEntriesPage } from "./pages/NurseEntriesPage";
 import { NurseRecordsPage } from "./pages/NurseRecordsPage";
 import { PhcsPage } from "./pages/PhcsPage";
 import { ProfilePage } from "./pages/ProfilePage";
@@ -106,6 +107,16 @@ export default function App() {
               <RequireAuth>
                 <RequireRole roles={["MEDICAL_OFFICER"]}>
                   <InventoryPage />
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/nurse-entries"
+            element={
+              <RequireAuth>
+                <RequireRole roles={["MEDICAL_OFFICER"]}>
+                  <NurseEntriesPage />
                 </RequireRole>
               </RequireAuth>
             }

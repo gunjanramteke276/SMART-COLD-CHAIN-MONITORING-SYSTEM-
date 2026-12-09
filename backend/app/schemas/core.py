@@ -153,6 +153,29 @@ class InventoryUpdateRequest(BaseModel):
     container_id: str | None = Field(default=None, min_length=1, max_length=36)
     quantity_doses: int | None = Field(default=None, ge=0, le=1_000_000)
     notes: str | None = Field(default=None, max_length=1000)
+    reason: str | None = Field(default=None, max_length=500)
+
+
+class InventoryApproveRequest(BaseModel):
+    reason: str | None = Field(default=None, max_length=500)
+
+
+class InventoryRejectRequest(BaseModel):
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class AuditLogOut(BaseModel):
+    id: str
+    user_id: str | None = None
+    user_name: str | None = None
+    phc_id: str | None = None
+    action: str
+    entity_type: str
+    entity_id: str
+    previous_value: str | None = None
+    new_value: str | None = None
+    reason: str | None = None
+    created_at: datetime
 
 
 class InventoryRecordOut(BaseModel):

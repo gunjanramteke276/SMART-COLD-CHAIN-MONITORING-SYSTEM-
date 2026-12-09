@@ -11,6 +11,7 @@ from app.models.user import Role, User
 from app.models.vaccine import VaccineMaster
 from app.schemas.core import InventoryCreateRequest, InventoryUpdateRequest
 from app.services.access import assigned_phc_ids, user_has_phc
+from app.services.audit import record_audit_log
 
 
 def list_inventory_for_user(
@@ -168,6 +169,12 @@ def update_inventory_record(
         if record.approval_status != ApprovalStatus.PENDING:
             raise api_error(403, "FORBIDDEN", "Only pending entries can be edited by a nurse.")
 
+    previous = {
+        "container_id": record.container_id,
+        "quantity_doses": record.quantity_doses,
+        "notes": record.notes,
+    }
+
     if payload.container_id is not None:
         container = db.get(Container, payload.container_id)
         if container is None:
@@ -181,6 +188,89 @@ def update_inventory_record(
     if payload.notes is not None:
         record.notes = payload.notes.strip() or None
 
+    new_val = {
+        "container_id": record.container_id,
+        "quantity_doses": record.quantity_doses,
+        "notes": record.notes,
+    }
+    if previous != new_val:
+        record_audit_log(
+            db,
+            user_id=user.id,
+            phc_id=record.phc_id,
+            action="INVENTORY_EDITED",
+            entity_type="container_vaccine_record",
+            entity_id=record.id,
+            previous_value=previous,
+            new_value=new_val,
+            reason=payload.reason,
+        )
+
+    db.commit()
+    db.refresh(record)
+    return record
+
+
+def approve_inventory_record(
+    db: Session,
+    officer: User,
+    record_id: str,
+    reason: str | None = None,
+) -> ContainerVaccineRecord:
+    record = get_inventory_record_for_user(db, officer.id, record_id)
+    if record.approval_status == ApprovalStatus.APPROVED:
+        raise api_error(400, "ALREADY_APPROVED", "This inventory record is already approved.")
+
+    prev_status = record.approval_status.value
+    record.approval_status = ApprovalStatus.APPROVED
+    record.reviewed_by_id = officer.id
+    record.reviewed_at = utcnow()
+    record.rejection_reason = None
+
+    record_audit_log(
+        db,
+        user_id=officer.id,
+        phc_id=record.phc_id,
+        action="INVENTORY_APPROVED",
+        entity_type="container_vaccine_record",
+        entity_id=record.id,
+        previous_value={"approval_status": prev_status},
+        new_value={"approval_status": ApprovalStatus.APPROVED.value},
+        reason=reason,
+    )
+    db.commit()
+    db.refresh(record)
+    return record
+
+
+def reject_inventory_record(
+    db: Session,
+    officer: User,
+    record_id: str,
+    reason: str,
+) -> ContainerVaccineRecord:
+    record = get_inventory_record_for_user(db, officer.id, record_id)
+    if record.approval_status == ApprovalStatus.REJECTED:
+        raise api_error(400, "ALREADY_REJECTED", "This inventory record is already rejected.")
+
+    prev_status = record.approval_status.value
+    clean_reason = reason.strip()
+    record.approval_status = ApprovalStatus.REJECTED
+    record.reviewed_by_id = officer.id
+    record.reviewed_at = utcnow()
+    record.rejection_reason = clean_reason
+
+    record_audit_log(
+        db,
+        user_id=officer.id,
+        phc_id=record.phc_id,
+        action="INVENTORY_REJECTED",
+        entity_type="container_vaccine_record",
+        entity_id=record.id,
+        previous_value={"approval_status": prev_status},
+        new_value={"approval_status": ApprovalStatus.REJECTED.value, "rejection_reason": clean_reason},
+        reason=clean_reason,
+    )
     db.commit()
     db.refresh(record)
     return record

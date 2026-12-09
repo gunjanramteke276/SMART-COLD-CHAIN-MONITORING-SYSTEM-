@@ -3,9 +3,11 @@ import { type FormEvent, useEffect, useState } from "react";
 import {
   ApiError,
   type Container,
+  type ContainerStatus,
   type ContainerType,
   createContainer,
   fetchContainers,
+  updateContainerStatus,
 } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { AppShell } from "../components/AppShell";
@@ -202,7 +204,28 @@ export function ContainersPage() {
                     <td>{containerTypeLabel(c.container_type)}</td>
                     <td>{c.capacity_liters != null ? `${c.capacity_liters} L` : "—"}</td>
                     <td>
-                      <span className={`status-pill ${c.status.toLowerCase()}`}>{c.status}</span>
+                      {isOfficer ? (
+                        <select
+                          className="select-inline"
+                          value={c.status}
+                          aria-label={`Status for ${c.container_code}`}
+                          onChange={(e) => {
+                            const next = e.target.value as ContainerStatus;
+                            void updateContainerStatus(c.id, next)
+                              .then(() => load(selectedPhc))
+                              .catch((err) =>
+                                setError(err instanceof ApiError ? err.message : "Failed to update status."),
+                              );
+                          }}
+                        >
+                          <option value="ACTIVE">ACTIVE</option>
+                          <option value="MAINTENANCE">MAINTENANCE</option>
+                          <option value="OFFLINE">OFFLINE</option>
+                          <option value="DECOMMISSIONED">DECOMMISSIONED</option>
+                        </select>
+                      ) : (
+                        <span className={`status-pill ${c.status.toLowerCase()}`}>{c.status}</span>
+                      )}
                     </td>
                   </tr>
                 ))}
