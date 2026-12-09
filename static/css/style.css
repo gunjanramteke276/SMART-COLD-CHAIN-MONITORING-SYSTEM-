@@ -793,3 +793,240 @@ body {
 .vaccine-form-footer { display:flex; justify-content:flex-end; gap:.55rem; margin-top:1.2rem; padding-top:.9rem; border-top:1px solid var(--border-light); }
 @media (max-width:900px) { .vaccine-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .vaccine-batch-heading { align-items:flex-start; flex-direction:column; } .vaccine-table-tools { width:100%; } .vaccine-search { flex:1; } }
 @media (max-width:600px) { .vaccine-page-heading { align-items:flex-start; flex-direction:column; } .vaccine-heading-actions { width:100%; } .vaccine-heading-actions .btn { flex:1; } .vaccine-summary-grid { gap:.55rem; } .vaccine-summary-card { padding:.75rem; gap:.55rem; } .vaccine-summary-icon { width:34px; height:34px; } .vaccine-summary-card small { font-size:.62rem; } .vaccine-summary-card strong { font-size:1.05rem; } .vaccine-catalog-panel,.vaccine-batches-panel { padding:.9rem; } .vaccine-table-tools { align-items:stretch; flex-direction:column; } .vaccine-search { min-width:0; } .vaccine-form { padding:1rem; } .vaccine-form-grid { grid-template-columns:1fr; } .form-span-2 { grid-column:auto; } }
+
+/* Refrigerator management */
+.refrig-filter-select { padding:.52rem .75rem; border:1px solid var(--border-color); border-radius:8px; background:white; color:var(--text-primary); font-size:.73rem; outline:0; }
+.refrig-filter-select:focus { border-color:var(--teal-500); box-shadow:0 0 0 3px rgba(0,163,137,.11); }
+.refrig-mark { color:#217bb3; background:#e8f4fb; }
+.refrig-card-top { display:flex; justify-content:space-between; align-items:center; gap:.5rem; }
+.refrig-status-badge { display:inline-flex; align-items:center; padding:.16rem .5rem; border-radius:999px; font-size:.63rem; font-weight:700; letter-spacing:.02em; }
+.refrig-status-badge.status-active { color:#126345; background:#e5f7ee; }
+.refrig-status-badge.status-maintenance { color:#a56d04; background:#fff5df; }
+.refrig-status-badge.status-offline { color:#b42323; background:#fff0f0; }
+.refrig-status-badge.status-decommissioned { color:#546474; background:#eef2f6; }
+.refrig-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem 1rem; }
+.refrig-card-actions { flex-wrap:wrap; }
+.refrig-target-banner { padding:.65rem .85rem; margin-bottom:.9rem; border-radius:9px; background:#f2f8fc; border:1px solid #d5e7f3; color:var(--navy-800); font-size:.78rem; }
+.refrig-target-banner span { color:var(--text-secondary); margin-left:.25rem; }
+.refrig-mode-tabs { display:flex; gap:.45rem; margin-bottom:1rem; padding:.25rem; border-radius:9px; background:#f1f5f8; }
+.refrig-mode-tab { flex:1; padding:.48rem .75rem; border:0; border-radius:7px; background:transparent; color:var(--text-secondary); font-size:.75rem; font-weight:600; cursor:pointer; }
+.refrig-mode-tab.active { background:white; color:var(--navy-900); box-shadow:0 1px 3px rgba(10,30,50,.08); }
+.refrig-temp-warning { margin-top:.85rem; padding:.65rem .8rem; border-radius:8px; background:#fff5df; border:1px solid #f4d892; color:#8f5e00; font-size:.74rem; }
+.refrig-details-dialog { width:min(740px,calc(100vw - 2rem)); }
+.refrig-details-body { display:flex; flex-direction:column; gap:1rem; }
+.refrig-detail-overview { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.7rem; padding:.9rem; border:1px solid var(--border-color); border-radius:11px; background:#fbfdfe; }
+.refrig-detail-overview div { display:flex; flex-direction:column; gap:.15rem; }
+.refrig-detail-overview small { color:var(--text-muted); font-size:.64rem; }
+.refrig-detail-overview strong { color:var(--navy-900); font-size:.78rem; }
+.refrig-detail-section { border-top:1px solid var(--border-light); padding-top:.85rem; }
+.refrig-detail-section h3 { color:var(--navy-900); font-size:.86rem; margin-bottom:.6rem; display:flex; align-items:center; gap:.45rem; }
+.refrig-detail-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.65rem; margin-top:.5rem; }
+.refrig-detail-metrics div { padding:.6rem .75rem; border:1px solid var(--border-color); border-radius:9px; background:#fff; display:flex; flex-direction:column; gap:.1rem; }
+.refrig-detail-metrics small { color:var(--text-muted); font-size:.62rem; }
+.refrig-detail-metrics strong { color:var(--navy-900); font-size:.78rem; font-family:'JetBrains Mono',monospace; }
+.refrig-device-list { display:flex; flex-wrap:wrap; gap:.45rem; margin-bottom:.5rem; font-size:.74rem; color:var(--text-secondary); }
+.refrig-device-list span { padding:.25rem .55rem; border-radius:6px; background:#f3f6f8; }
+.refrig-muted-note { color:var(--text-secondary); font-size:.76rem; }
+.refrig-detail-table th { font-size:.63rem; padding:.55rem .55rem; }
+.refrig-detail-table td { font-size:.73rem; padding:.6rem .55rem; }
+.refrig-confirm-dialog { width:min(460px,calc(100vw - 2rem)); }
+.refrig-delete-copy { color:var(--text-secondary); font-size:.82rem; line-height:1.5; }
+.btn-danger { background:#c93737; color:white; border:1px solid #b52b2b; }
+.btn-danger:hover { background:#b52b2b; }
+@media (max-width:600px) { .refrig-detail-overview { grid-template-columns:repeat(2,minmax(0,1fr)); } .refrig-detail-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+/* Historical telemetry charts */
+.historical-heading { flex-wrap:wrap; gap:.75rem; }
+.history-range-group { display:inline-flex; gap:.25rem; padding:.22rem; border:1px solid var(--border-color); border-radius:9px; background:#f4f7fa; }
+.history-range-btn { padding:.38rem .7rem; border:0; border-radius:7px; background:transparent; color:var(--text-secondary); font-size:.71rem; font-weight:600; cursor:pointer; }
+.history-range-btn.active { background:white; color:var(--navy-900); box-shadow:0 1px 3px rgba(10,30,50,.1); }
+.historical-charts-grid { display:grid; grid-template-columns:1fr; gap:.95rem; }
+.historical-chart-card { padding:.8rem .9rem; border:1px solid var(--border-light); border-radius:11px; background:#fbfdfe; }
+.historical-chart-meta { display:flex; justify-content:space-between; align-items:center; gap:.5rem; margin-bottom:.5rem; flex-wrap:wrap; }
+.historical-chart-meta strong { color:var(--navy-900); font-size:.78rem; display:inline-flex; align-items:center; gap:.4rem; }
+.historical-chart-meta span { color:var(--text-secondary); font-size:.69rem; font-family:'JetBrains Mono',monospace; }
+.chart-wrap-sm { height:185px; }
+
+/* Cold Chain Risk Engine card */
+.risk-score-row { display:flex; align-items:center; justify-content:space-between; gap:.85rem; margin-bottom:.65rem; }
+.risk-score-row small { display:block; color:var(--text-muted); font-size:.64rem; }
+.risk-score-row strong { color:var(--navy-900); font:700 1.25rem 'JetBrains Mono',monospace; }
+.risk-score-row strong small { display:inline; font-size:.72rem; font-weight:500; }
+.risk-meter { flex:1; height:9px; border-radius:999px; background:#edf2f7; overflow:hidden; }
+.risk-meter-fill { height:100%; border-radius:999px; transition:width .25s ease; }
+.risk-meter-fill.risk-low { background:#12a16b; }
+.risk-meter-fill.risk-medium { background:#d9900c; }
+.risk-meter-fill.risk-high { background:#d93838; }
+.risk-summary-text { color:var(--text-secondary); font-size:.74rem; line-height:1.45; margin-bottom:.65rem; }
+.risk-warnings-list { list-style:none; padding:0; margin:0 0 .65rem; display:flex; flex-direction:column; gap:.4rem; }
+.risk-warnings-list li { display:flex; align-items:flex-start; gap:.45rem; padding:.45rem .6rem; border-radius:8px; font-size:.72rem; line-height:1.35; }
+.risk-warning-ok { color:#126345; background:#e5f7ee; }
+.risk-warn-info { color:#1f5d88; background:#e8f4fb; }
+.risk-warn-warning { color:#8f5e00; background:#fff5df; }
+.risk-warn-critical { color:#9c2222; background:#fff0f0; }
+.risk-recommendation { padding-top:.55rem; border-top:1px solid var(--border-light); color:var(--text-muted); font-size:.69rem; }
+
+/* Reports module */
+.reports-cards-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; margin-bottom:1.1rem; }
+.report-card { display:flex; flex-direction:column; gap:.75rem; padding:1.15rem; border-radius:14px; }
+.report-card-head { display:flex; align-items:center; gap:.75rem; }
+.report-card-head h2 { color:var(--navy-900); font-size:1rem; }
+.report-card-desc { color:var(--text-secondary); font-size:.75rem; line-height:1.45; }
+.report-filter-label { display:flex; flex-direction:column; gap:.35rem; color:var(--navy-800); font-size:.71rem; font-weight:600; }
+.report-filter-spacer { color:var(--text-muted); font-size:.72rem; padding:.5rem 0; margin-top:auto; }
+.report-card-actions { display:flex; gap:.45rem; flex-wrap:wrap; margin-top:auto; padding-top:.65rem; border-top:1px solid var(--border-light); }
+@media (max-width:950px) { .reports-cards-grid { grid-template-columns:1fr; } }
+
+/* ==========================================================================
+   Bootstrap 5 Modernization, Smooth Navigation & Cohesive Healthcare Theme
+   ========================================================================== */
+:root {
+    --bs-primary: #00a389;
+    --bs-primary-rgb: 0, 163, 137;
+    --bs-body-bg: #f1f5f9;
+    --bs-body-color: #1e293b;
+    --bs-border-color: #e2e8f0;
+}
+
+body {
+    background-color: #f1f5f9;
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Smooth navigation & sidebar polish */
+.sidebar {
+    background: linear-gradient(180deg, #071629 0%, #0d253f 55%, #113255 100%);
+    transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sidebar .nav-item {
+    border-radius: 10px;
+    margin: 0.15rem 0.65rem;
+    padding: 0.65rem 0.9rem;
+    transition: background-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+}
+
+.sidebar .nav-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+    transform: translateX(2px);
+}
+
+.sidebar .nav-item.active {
+    background: linear-gradient(90deg, rgba(0, 163, 137, 0.26), rgba(20, 184, 166, 0.12));
+    color: #ffffff;
+    box-shadow: inset 3px 0 0 var(--teal-400);
+}
+
+.sidebar.collapsed .nav-item {
+    margin: 0.2rem 0.45rem;
+    justify-content: center;
+    padding: 0.7rem;
+}
+
+.topbar {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid #e2e8f0;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+}
+
+/* Consistent Bootstrap 5 card & button harmony */
+.card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.card:hover {
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+}
+
+.summary-card,
+.vaccine-summary-card,
+.vaccine-product-card {
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.summary-card:hover,
+.vaccine-summary-card:hover,
+.vaccine-product-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07);
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    font-weight: 600;
+    border-radius: 9px;
+    transition: all 0.18s ease;
+}
+
+.btn-primary {
+    background-color: var(--teal-500);
+    border-color: var(--teal-500);
+    color: #ffffff;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    background-color: var(--teal-600);
+    border-color: var(--teal-600);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(0, 163, 137, 0.25);
+}
+
+.btn-outline {
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: var(--navy-800);
+}
+
+.btn-outline:hover,
+.btn-outline.active {
+    background-color: var(--teal-50);
+    border-color: var(--teal-500);
+    color: var(--teal-600);
+}
+
+.page-content {
+    padding: 1.5rem 1.75rem;
+}
+
+.page-header,
+.dash-heading {
+    margin-bottom: 1.35rem;
+}
+
+.data-table thead th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.data-table tbody tr {
+    transition: background-color 0.14s ease;
+}
+
+.data-table tbody tr:hover {
+    background-color: #f8fbfd;
+}
+
+@media (max-width: 768px) {
+    .page-content {
+        padding: 1rem;
+    }
+    .sidebar {
+        transform: translateX(-100%);
+    }
+    .sidebar.mobile-open {
+        transform: translateX(0);
+    }
+}
