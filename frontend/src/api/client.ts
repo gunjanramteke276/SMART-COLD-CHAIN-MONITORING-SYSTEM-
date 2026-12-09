@@ -85,6 +85,15 @@ export interface InventoryRecord {
   reviewed_at: string | null;
 }
 
+export interface InventorySummary {
+  total_records: number;
+  pending_count: number;
+  approved_count: number;
+  rejected_count: number;
+  total_approved_doses: number;
+  recent_records: InventoryRecord[];
+}
+
 export interface User {
   id: string;
   employee_code: string;
@@ -311,12 +320,46 @@ export async function createContainer(payload: {
 export async function fetchInventory(params?: {
   phc_id?: string;
   approval_status?: ApprovalStatus;
+  mine?: boolean;
   search?: string;
 }): Promise<InventoryRecord[]> {
   const sp = new URLSearchParams();
   if (params?.phc_id) sp.set("phc_id", params.phc_id);
   if (params?.approval_status) sp.set("approval_status", params.approval_status);
+  if (params?.mine) sp.set("mine", "true");
   if (params?.search) sp.set("search", params.search);
   const qs = sp.toString() ? `?${sp.toString()}` : "";
   return apiRequest<InventoryRecord[]>(`/inventory${qs}`);
+}
+
+export async function fetchInventorySummary(): Promise<InventorySummary> {
+  return apiRequest<InventorySummary>("/inventory/summary");
+}
+
+export async function createInventoryRecord(payload: {
+  phc_id: string;
+  container_id: string;
+  vaccine_id: string;
+  batch_number: string;
+  manufacturing_date?: string | null;
+  expiry_date: string;
+  received_date: string;
+  quantity_doses: number;
+  notes?: string;
+}): Promise<InventoryRecord> {
+  return apiRequest<InventoryRecord>("/inventory", { method: "POST", body: JSON.stringify(payload) });
+}
+
+export async function updateInventoryRecord(
+  recordId: string,
+  payload: {
+    container_id?: string;
+    quantity_doses?: number;
+    notes?: string;
+  },
+): Promise<InventoryRecord> {
+  return apiRequest<InventoryRecord>(`/inventory/${encodeURIComponent(recordId)}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
 }

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 
+import type { Role } from "../api/client";
 import { useAuth } from "./AuthContext";
 
 export function LoadingScreen({ label = "Loading" }: { label?: string }) {
@@ -25,6 +26,20 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   }
   if (mustChangePassword) {
     return <Navigate to="/change-password" replace />;
+  }
+  return <>{children}</>;
+}
+
+export function RequireRole({
+  roles,
+  children,
+}: {
+  roles: Role[];
+  children: ReactNode;
+}) {
+  const { user } = useAuth();
+  if (!user || !roles.includes(user.role)) {
+    return <Navigate to="/" replace />;
   }
   return <>{children}</>;
 }

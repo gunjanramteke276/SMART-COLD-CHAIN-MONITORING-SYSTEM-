@@ -21,6 +21,7 @@ def list_inventory_for_user(
     container_id: str | None = None,
     vaccine_id: str | None = None,
     approval_status: ApprovalStatus | None = None,
+    submitted_by_id: str | None = None,
     search: str | None = None,
 ) -> list[ContainerVaccineRecord]:
     allowed_phcs = assigned_phc_ids(db, user_id)
@@ -48,6 +49,8 @@ def list_inventory_for_user(
         stmt = stmt.where(VaccineBatch.vaccine_id == vaccine_id)
     if approval_status is not None:
         stmt = stmt.where(ContainerVaccineRecord.approval_status == approval_status)
+    if submitted_by_id is not None:
+        stmt = stmt.where(ContainerVaccineRecord.submitted_by_id == submitted_by_id)
     if search:
         term = f"%{search.strip()}%"
         stmt = stmt.where(
@@ -131,6 +134,26 @@ def create_inventory_record(
     return record
 
 
+def get_inventory_summary_for_user(db: Session, user: User) -> dict:
+    """Return status counts and recent activity scoped to the user's PHCs (and own entries for nurses)."""
+    submitted_by = user.id if user.role == Role.NURSE else None
+    records = list_inventory_for_user(db, user.id, submitted_by_id=submitted_by)
+
+    pending = sum(1 for r in records if r.approval_status == ApprovalStatus.PENDING)
+    approved = sum(1 for r in records if r.approval_status == ApprovalStatus.APPROVED)
+    rejected = sum(1 for r in records if r.approval_status == ApprovalStatus.REJECTED)
+    approved_doses = sum(r.quantity_doses for r in records if r.approval_status == ApprovalStatus.APPROVED)
+
+    return {
+        "total_records": len(records),
+        "pending_count": pending,
+        "approved_count": approved,
+        "rejected_count": rejected,
+        "total_approved_doses": approved_doses,
+        "recent_records": records[:6],
+    }
+
+
 def update_inventory_record(
     db: Session,
     user: User,
@@ -161,3 +184,23 @@ def update_inventory_record(
     db.commit()
     db.refresh(record)
     return record
+
+
+def get_inventory_summary_for_user(db: Session, user: User) -> dict:
+    """Return status counts and recent activity scoped to the user's PHCs (and own entries for nurses)."""
+    submitted_by = user.id if user.role == Role.NURSE else None
+    records = list_inventory_for_user(db, user.id, submitted_by_id=submitted_by)
+
+    pending = sum(1 for r in records if r.approval_status == ApprovalStatus.PENDING)
+    approved = sum(1 for r in records if r.approval_status == ApprovalStatus.APPROVED)
+    rejected = sum(1 for r in records if r.approval_status == ApprovalStatus.REJECTED)
+    approved_doses = sum(r.quantity_doses for r in records if r.approval_status == ApprovalStatus.APPROVED)
+
+    return {
+        "total_records": len(records),
+        "pending_count": pending,
+        "approved_count": approved,
+        "rejected_count": rejected,
+        "total_approved_doses": approved_doses,
+        "recent_records": records[:6],
+    }

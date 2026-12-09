@@ -1,13 +1,16 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import { AuthProvider } from "./auth/AuthContext";
-import { RequireAuth } from "./auth/RequireAuth";
+import { RequireAuth, RequireRole } from "./auth/RequireAuth";
+import { AddVaccineEntryPage } from "./pages/AddVaccineEntryPage";
 import { ChangePasswordPage } from "./pages/ChangePasswordPage";
 import { ContainersPage } from "./pages/ContainersPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { InventoryPage } from "./pages/InventoryPage";
 import { LoginPage } from "./pages/LoginPage";
+import { NurseRecordsPage } from "./pages/NurseRecordsPage";
 import { PhcsPage } from "./pages/PhcsPage";
+import { ProfilePage } from "./pages/ProfilePage";
 import { VaccineCataloguePage } from "./pages/VaccineCataloguePage";
 
 export default function App() {
@@ -26,10 +29,54 @@ export default function App() {
             }
           />
           <Route
+            path="/profile"
+            element={
+              <RequireAuth>
+                <ProfilePage />
+              </RequireAuth>
+            }
+          />
+
+          {/* Nurse Portal Routes */}
+          <Route
+            path="/nurse/add-vaccine"
+            element={
+              <RequireAuth>
+                <RequireRole roles={["NURSE"]}>
+                  <AddVaccineEntryPage />
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/nurse/records"
+            element={
+              <RequireAuth>
+                <RequireRole roles={["NURSE"]}>
+                  <NurseRecordsPage mode="all" />
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/nurse/pending"
+            element={
+              <RequireAuth>
+                <RequireRole roles={["NURSE"]}>
+                  <NurseRecordsPage mode="pending" />
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+
+          {/* Medical Officer Management Routes */}
+          <Route
             path="/phcs"
             element={
               <RequireAuth>
-                <PhcsPage />
+                <RequireRole roles={["MEDICAL_OFFICER"]}>
+                  <PhcsPage />
+                </RequireRole>
               </RequireAuth>
             }
           />
@@ -37,7 +84,9 @@ export default function App() {
             path="/vaccines"
             element={
               <RequireAuth>
-                <VaccineCataloguePage />
+                <RequireRole roles={["MEDICAL_OFFICER"]}>
+                  <VaccineCataloguePage />
+                </RequireRole>
               </RequireAuth>
             }
           />
@@ -45,7 +94,9 @@ export default function App() {
             path="/containers"
             element={
               <RequireAuth>
-                <ContainersPage />
+                <RequireRole roles={["MEDICAL_OFFICER"]}>
+                  <ContainersPage />
+                </RequireRole>
               </RequireAuth>
             }
           />
@@ -53,10 +104,13 @@ export default function App() {
             path="/inventory"
             element={
               <RequireAuth>
-                <InventoryPage />
+                <RequireRole roles={["MEDICAL_OFFICER"]}>
+                  <InventoryPage />
+                </RequireRole>
               </RequireAuth>
             }
           />
+
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

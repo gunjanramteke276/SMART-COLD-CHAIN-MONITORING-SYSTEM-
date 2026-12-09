@@ -8,10 +8,16 @@ from app.api.presenters import to_inventory_out
 from app.db.session import get_db
 from app.models.inventory import ApprovalStatus
 from app.models.user import User
-from app.schemas.core import InventoryCreateRequest, InventoryRecordOut, InventoryUpdateRequest
+from app.schemas.core import (
+    InventoryCreateRequest,
+    InventoryRecordOut,
+    InventorySummaryOut,
+    InventoryUpdateRequest,
+)
 from app.services.inventory import (
     create_inventory_record,
     get_inventory_record_for_user,
+    get_inventory_summary_for_user,
     list_inventory_for_user,
     update_inventory_record,
 )
@@ -25,6 +31,7 @@ def get_inventory(
     container_id: str | None = Query(default=None),
     vaccine_id: str | None = Query(default=None),
     approval_status: ApprovalStatus | None = Query(default=None),
+    mine: bool = Query(default=False),
     search: str | None = Query(default=None, max_length=100),
     user: User = Depends(require_password_changed),
     db: Session = Depends(get_db),
@@ -36,9 +43,26 @@ def get_inventory(
         container_id=container_id,
         vaccine_id=vaccine_id,
         approval_status=approval_status,
+        submitted_by_id=user.id if mine else None,
         search=search,
     )
     return [to_inventory_out(item) for item in items]
+
+
+@router.get("/summary", response_model=InventorySummaryOut)
+def get_inventory_summary(
+    user: User = Depends(require_password_changed),
+    db: Session = Depends(get_db),
+) -> InventorySummaryOut:
+    summary = get_inventory_summary_for_user(db, user)
+    return InventorySummaryOut(
+        total_records=summary["total_records"],
+        pending_count=summary["pending_count"],
+        approved_count=summary["approved_count"],
+        rejected_count=summary["rejected_count"],
+        total_approved_doses=summary["total_approved_doses"],
+        recent_records=[to_inventory_out(r) for r in summary["recent_records"]],
+    )
 
 
 @router.get("/{record_id}", response_model=InventoryRecordOut)

@@ -184,3 +184,12 @@ class InventoryRecordOut(BaseModel):
     notes: str | None = None
     submitted_at: datetime
     reviewed_at: datetime | None = None
+
+
+class InventorySummaryOut(BaseModel):
+    total_records: int
+    pending_count: int
+    approved_count: int
+    rejected_count: int
+    total_approved_doses: int
+    recent_records: list[InventoryRecordOut] = Field(default_factory=list)

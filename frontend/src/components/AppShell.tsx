@@ -6,6 +6,7 @@ import { roleLabel } from "../lib/format";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, signOut } = useAuth();
+  const isNurse = user?.role === "NURSE";
 
   return (
     <div className="app-shell">
@@ -20,21 +21,46 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
         <nav className="topnav" aria-label="Primary">
-          <NavLink to="/" end className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
-            Overview
-          </NavLink>
-          <NavLink to="/phcs" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
-            PHCs
-          </NavLink>
-          <NavLink to="/vaccines" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
-            Vaccines
-          </NavLink>
-          <NavLink to="/containers" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
-            Containers
-          </NavLink>
-          <NavLink to="/inventory" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
-            Inventory
-          </NavLink>
+          {isNurse ? (
+            <>
+              <NavLink to="/" end className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
+                Dashboard
+              </NavLink>
+              <NavLink to="/nurse/add-vaccine" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
+                Add Vaccine
+              </NavLink>
+              <NavLink to="/nurse/records" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
+                My Vaccine Records
+              </NavLink>
+              <NavLink to="/nurse/pending" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
+                Pending Entries
+              </NavLink>
+              <NavLink to="/profile" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
+                Profile
+              </NavLink>
+            </>
+          ) : (
+            <>
+              <NavLink to="/" end className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
+                Overview
+              </NavLink>
+              <NavLink to="/phcs" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
+                PHCs
+              </NavLink>
+              <NavLink to="/vaccines" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
+                Vaccines
+              </NavLink>
+              <NavLink to="/containers" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
+                Containers
+              </NavLink>
+              <NavLink to="/inventory" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
+                Inventory
+              </NavLink>
+              <NavLink to="/profile" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
+                Profile
+              </NavLink>
+            </>
+          )}
         </nav>
         <div className="account">
           {user ? (

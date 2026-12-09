@@ -1,12 +1,17 @@
 import { AppShell } from "../components/AppShell";
 import { useAuth } from "../auth/AuthContext";
 import { roleLabel } from "../lib/format";
+import { NurseDashboardPage } from "./NurseDashboardPage";
 
 export function DashboardPage() {
   const { user, phcs } = useAuth();
 
   if (!user) {
     return null;
+  }
+
+  if (user.role === "NURSE") {
+    return <NurseDashboardPage />;
   }
 
   const firstName = user.full_name.replace(/^Dr\.\s*/, "").split(" ")[0];
