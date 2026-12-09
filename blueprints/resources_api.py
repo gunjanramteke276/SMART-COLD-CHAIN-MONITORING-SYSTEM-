@@ -4,7 +4,8 @@ Modular REST CRUD API Blueprint for all Domain Entities:
 - Vaccines, Vaccine Storage Rules, Vaccine Batches
 - Temperature Excursions, Risk Assessments, Corrective Actions, Audit Logs
 """
-from flask import Blueprint, jsonify, request, session
+from datetime import datetime
+from flask import Blueprint, Response, jsonify, request, session
 from blueprints.auth import login_required
 from services.audit_service import AuditService
 from services.crud_service import (
@@ -149,3 +150,70 @@ def list_audit_logs():
     limit = parse_int(request.args.get("limit", "100"), "limit", 1, 500)
     logs = AuditService.list_logs(action=action, entity_type=entity_type, limit=limit)
     return jsonify({"success": True, "items": [l.to_dict() for l in logs]})
+
+
+@resources_bp.route("/api/reports/preview", methods=["GET"])
+@login_required
+def preview_report():
+    from services.report_service import ReportService
+
+    report_type = request.args.get("type", "temperature").strip().lower()
+    range_key = request.args.get("range", "24h").strip().lower()
+    alert_type = request.args.get("alert_type", "ALL").strip().upper()
+    report = ReportService.build_report_data(
+        report_type,
+        range_key=range_key,
+        alert_type=alert_type,
+    )
+    return jsonify({
+        "success": True,
+        "type": report_type,
+        "title": report["title"],
+        "subtitle": report["subtitle"],
+        "headers": report["headers"],
+        "rows": report["rows"][:100],
+        "total": len(report["rows"]),
+    })
+
+
+@resources_bp.route("/api/reports/export", methods=["GET"])
+@login_required
+def export_report():
+    from services.report_service import ReportService
+    from services.validators import ValidationError
+
+    report_type = request.args.get("type", "temperature").strip().lower()
+    file_format = request.args.get("format", "csv").strip().lower()
+    range_key = request.args.get("range", "24h").strip().lower()
+    alert_type = request.args.get("alert_type", "ALL").strip().upper()
+    if file_format not in ReportService.VALID_FORMATS:
+        raise ValidationError("Invalid format. Must be 'csv' or 'pdf'.")
+
+    report = ReportService.build_report_data(
+        report_type,
+        range_key=range_key,
+        alert_type=alert_type,
+    )
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    filename = f"coldchain_{report_type}_{stamp}.{file_format}"
+    AuditService.log(
+        action="EXPORT_REPORT",
+        entity_type="Report",
+        entity_id=None,
+        user_id=session.get("user_id"),
+        details=f"Exported {report_type} report as {file_format.upper()} ({len(report['rows'])} rows).",
+    )
+
+    if file_format == "csv":
+        content = ReportService.to_csv_bytes(report["headers"], report["rows"])
+        mimetype = "text/csv; charset=utf-8"
+    else:
+        content = ReportService.to_pdf_bytes(
+            report["title"], report["subtitle"], report["headers"], report["rows"]
+        )
+        mimetype = "application/pdf"
+    return Response(
+        content,
+        mimetype=mimetype,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

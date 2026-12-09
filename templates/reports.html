@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Reports &amp; Exports - Smart Cold Chain Monitor{% endblock %}
+
+{% block content %}
+<section class="page-header vaccine-page-heading">
+    <div class="page-title">
+        <span class="vaccine-eyebrow">COMPLIANCE &amp; AUDIT EXPORTS</span>
+        <h1>Reports &amp; data export</h1>
+        <p>Export temperature history, alert logs, and vaccine inventory records as PDF or CSV files.</p>
+    </div>
+</section>
+
+<div class="vaccine-notice" id="reportNotice" role="status" aria-live="polite" hidden></div>
+
+<section class="reports-cards-grid" aria-label="Available reports">
+    <article class="card report-card">
+        <div class="report-card-head">
+            <span class="vaccine-summary-icon"><i class="fa-solid fa-temperature-half"></i></span>
+            <div>
+                <span class="vaccine-eyebrow">TELEMETRY LOG</span>
+                <h2>Temperature history</h2>
+            </div>
+        </div>
+        <p class="report-card-desc">Sensor readings including temperature, humidity, pressure, door state, and data source.</p>
+        <label class="report-filter-label">Time range
+            <select id="tempReportRange" class="refrig-filter-select">
+                <option value="24h">Last 24 hours</option>
+                <option value="7d">Last 7 days</option>
+                <option value="30d">Last 30 days</option>
+                <option value="all">All available (latest 500)</option>
+            </select>
+        </label>
+        <div class="report-card-actions">
+            <button type="button" class="btn btn-sm btn-outline" data-preview-report="temperature"><i class="fa-solid fa-eye"></i> Preview</button>
+            <button type="button" class="btn btn-sm btn-outline" data-export-report="temperature" data-export-format="csv"><i class="fa-solid fa-file-csv"></i> CSV</button>
+            <button type="button" class="btn btn-sm btn-primary" data-export-report="temperature" data-export-format="pdf"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+        </div>
+    </article>
+
+    <article class="card report-card">
+        <div class="report-card-head">
+            <span class="vaccine-summary-icon vaccine-summary-amber"><i class="fa-solid fa-bell"></i></span>
+            <div>
+                <span class="vaccine-eyebrow">INCIDENT LOG</span>
+                <h2>Alerts &amp; excursions</h2>
+            </div>
+        </div>
+        <p class="report-card-desc">Recorded High/Low Temperature, Door Open, Low Battery, and Device Offline alerts.</p>
+        <label class="report-filter-label">Alert type
+            <select id="alertReportType" class="refrig-filter-select">
+                <option value="ALL">All alert types</option>
+                <option value="HIGH_TEMP">High Temperature</option>
+                <option value="LOW_TEMP">Low Temperature</option>
+                <option value="DOOR_OPEN">Door Open</option>
+                <option value="LOW_BATTERY">Low Battery</option>
+                <option value="DEVICE_OFFLINE">Device Offline</option>
+            </select>
+        </label>
+        <div class="report-card-actions">
+            <button type="button" class="btn btn-sm btn-outline" data-preview-report="alerts"><i class="fa-solid fa-eye"></i> Preview</button>
+            <button type="button" class="btn btn-sm btn-outline" data-export-report="alerts" data-export-format="csv"><i class="fa-solid fa-file-csv"></i> CSV</button>
+            <button type="button" class="btn btn-sm btn-primary" data-export-report="alerts" data-export-format="pdf"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+        </div>
+    </article>
+
+    <article class="card report-card">
+        <div class="report-card-head">
+            <span class="vaccine-summary-icon vaccine-summary-blue"><i class="fa-solid fa-syringe"></i></span>
+            <div>
+                <span class="vaccine-eyebrow">INVENTORY</span>
+                <h2>Vaccine list</h2>
+            </div>
+        </div>
+        <p class="report-card-desc">Complete vaccine product catalog, storage temperature limits, batch counts, and stock doses.</p>
+        <div class="report-filter-spacer">Includes all active catalog products and batch totals.</div>
+        <div class="report-card-actions">
+            <button type="button" class="btn btn-sm btn-outline" data-preview-report="vaccines"><i class="fa-solid fa-eye"></i> Preview</button>
+            <button type="button" class="btn btn-sm btn-outline" data-export-report="vaccines" data-export-format="csv"><i class="fa-solid fa-file-csv"></i> CSV</button>
+            <button type="button" class="btn btn-sm btn-primary" data-export-report="vaccines" data-export-format="pdf"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+        </div>
+    </article>
+</section>
+
+<section class="card vaccine-batches-panel">
+    <div class="vaccine-section-heading">
+        <div>
+            <span class="vaccine-eyebrow">REPORT PREVIEW</span>
+            <h2 id="previewReportTitle">Temperature history</h2>
+        </div>
+        <span class="vaccine-count-label" id="previewReportSubtitle">Loading…</span>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table" id="reportPreviewTable">
+            <thead id="reportPreviewHead"></thead>
+            <tbody id="reportPreviewBody">
+                <tr><td class="vaccine-empty-state">Loading preview…</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}

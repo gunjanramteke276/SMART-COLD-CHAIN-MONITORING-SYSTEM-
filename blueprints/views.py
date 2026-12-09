@@ -54,3 +54,10 @@ def vaccines():
 def refrigerators():
     """Refrigerator management: units, storage limits, assignments, and telemetry details."""
     return render_template("refrigerators.html")
+
+
+@views_bp.route("/reports")
+@login_required
+def reports():
+    """Reports & Export Center for telemetry, alerts, and vaccine stock."""
+    return render_template("reports.html")
