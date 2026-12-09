@@ -18,7 +18,7 @@ record of vaccine stock.
 | 5 | Sensor data and monitoring | Completed |
 | 6 | AI/ML prediction engine | Completed |
 | 7 | Alerts, risk and precautionary actions | Completed |
-| 8 | Reports and exports | Not started |
+| 8 | Reports and exports | Completed |
 | 9 | (later phase) | Not started |
 | 10 | (later phase) | Not started |
 | 11 | ESP32 hardware | Not started |
@@ -59,6 +59,32 @@ page. The score is not a prediction.
 - `GET /api/risk`, `GET /api/risk/{container_id}`
 
 Open `http://127.0.0.1:5173/alerts` to see the page. Both roles can use it.
+
+---
+
+## Phase 8: Reports and exports
+
+A Medical Officer can build four reports for the assigned PHCs. Each report has a
+preview on the page and can be downloaded as CSV or PDF. Every download writes an
+`EXPORT_REPORT` entry to the audit trail, one entry per PHC in scope.
+
+| Report | Content |
+| :--- | :--- |
+| `TEMPERATURE_COMPLIANCE` | Readings, min, max and average temperature, excursions and compliance per container |
+| `INVENTORY_STOCK` | Approved stock by container and batch, with days to expiry and expiry status |
+| `ALERT_SUMMARY` | Alerts in the period, with severity, status, who acknowledged and action progress |
+| `AUDIT_TRAIL` | Recorded changes and exports for the assigned PHCs |
+
+The default period is the last 30 days. The longest period is 366 days. All times
+are UTC. A PHC outside your assignments is refused with `403`.
+
+### Phase 8 API
+
+- `GET /api/reports` (Medical Officer only)
+- `GET /api/reports/{report_key}` (preview; filters: `phc_id`, `date_from`, `date_to`)
+- `GET /api/reports/{report_key}/export?format=csv|pdf` (file download)
+
+Open `http://127.0.0.1:5173/reports` to see the page.
 
 ---
 

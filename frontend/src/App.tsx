@@ -16,6 +16,7 @@ import { NurseRecordsPage } from "./pages/NurseRecordsPage";
 import { PhcsPage } from "./pages/PhcsPage";
 import { PredictionsPage } from "./pages/PredictionsPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { ReportsPage } from "./pages/ReportsPage";
 import { VaccineCataloguePage } from "./pages/VaccineCataloguePage";
 
 export default function App() {
@@ -159,6 +160,16 @@ export default function App() {
               <RequireAuth>
                 <RequireRole roles={["MEDICAL_OFFICER"]}>
                   <NurseEntriesPage />
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/reports"
+            element={
+              <RequireAuth>
+                <RequireRole roles={["MEDICAL_OFFICER"]}>
+                  <ReportsPage />
                 </RequireRole>
               </RequireAuth>
             }

@@ -338,6 +338,29 @@ class RiskAssessmentOut(BaseModel):
     created_at: datetime
 
 
+class ReportTypeOut(BaseModel):
+    key: str
+    title: str
+    description: str
+
+
+class ReportSummaryItem(BaseModel):
+    label: str
+    value: str
+
+
+class ReportPreviewOut(BaseModel):
+    key: str
+    title: str
+    description: str
+    generated_at: datetime
+    filters: list[str] = Field(default_factory=list)
+    summary: list[ReportSummaryItem] = Field(default_factory=list)
+    columns: list[str] = Field(default_factory=list)
+    rows: list[list[str]] = Field(default_factory=list)
+    row_count: int
+
+
 class InventorySummaryOut(BaseModel):
     total_records: int
     pending_count: int

@@ -575,3 +575,89 @@ export async function fetchRisk(phcId?: string): Promise<RiskAssessment[]> {
   const qs = phcId ? `?phc_id=${encodeURIComponent(phcId)}` : "";
   return apiRequest<RiskAssessment[]>(`/risk${qs}`);
 }
+
+export interface ReportType {
+  key: string;
+  title: string;
+  description: string;
+}
+
+export interface ReportSummaryItem {
+  label: string;
+  value: string;
+}
+
+export interface ReportPreview {
+  key: string;
+  title: string;
+  description: string;
+  generated_at: string;
+  filters: string[];
+  summary: ReportSummaryItem[];
+  columns: string[];
+  rows: string[][];
+  row_count: number;
+}
+
+export interface ReportParams {
+  phc_id?: string;
+  date_from?: string;
+  date_to?: string;
+}
+
+function reportQuery(params?: ReportParams): string {
+  const sp = new URLSearchParams();
+  if (params?.phc_id) sp.set("phc_id", params.phc_id);
+  if (params?.date_from) sp.set("date_from", params.date_from);
+  if (params?.date_to) sp.set("date_to", params.date_to);
+  return sp.toString() ? `?${sp.toString()}` : "";
+}
+
+export async function fetchReportTypes(): Promise<ReportType[]> {
+  return apiRequest<ReportType[]>("/reports");
+}
+
+export async function previewReport(reportKey: string, params?: ReportParams): Promise<ReportPreview> {
+  return apiRequest<ReportPreview>(`/reports/${encodeURIComponent(reportKey)}${reportQuery(params)}`);
+}
+
+export async function downloadReport(
+  reportKey: string,
+  format: "csv" | "pdf",
+  params?: ReportParams,
+): Promise<void> {
+  const sp = new URLSearchParams({ format });
+  if (params?.phc_id) sp.set("phc_id", params.phc_id);
+  if (params?.date_from) sp.set("date_from", params.date_from);
+  if (params?.date_to) sp.set("date_to", params.date_to);
+  const path = `/reports/${encodeURIComponent(reportKey)}/export?${sp.toString()}`;
+
+  const send = async (): Promise<Response> => {
+    const headers = new Headers();
+    if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+    return fetch(`${API_BASE}${path}`, { headers });
+  };
+
+  let response = await send();
+  if (response.status === 401 && refreshToken) {
+    await refreshSession();
+    response = await send();
+  }
+  if (!response.ok) {
+    throw await readError(response);
+  }
+
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const match = /filename="?([^";]+)"?/.exec(disposition);
+  const filename = match ? match[1] : `coldchain-report.${format}`;
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}

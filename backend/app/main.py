@@ -14,6 +14,7 @@ from app.api.routes import (
     inventory,
     phcs,
     predictions,
+    reports,
     sensors,
     users,
     vaccines,
@@ -37,6 +38,7 @@ def create_app() -> FastAPI:
         allow_credentials=False,
         allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type"],
+        expose_headers=["Content-Disposition"],
     )
 
     @app.exception_handler(RequestValidationError)
@@ -64,6 +66,7 @@ def create_app() -> FastAPI:
         sensors.router,
         predictions.router,
         alerts.router,
+        reports.router,
     ):
         app.include_router(router, prefix=settings.api_prefix)
 
