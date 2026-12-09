@@ -94,6 +94,42 @@ export interface InventorySummary {
   recent_records: InventoryRecord[];
 }
 
+export type SensorSourceType = "SIMULATED" | "HARDWARE";
+
+export interface LiveContainerStatus {
+  container_id: string;
+  container_code: string;
+  container_name: string;
+  container_type: ContainerType;
+  phc_id: string;
+  phc_code: string;
+  phc_name: string;
+  device_id: string | null;
+  device_code: string | null;
+  source_type: SensorSourceType | null;
+  is_online: boolean;
+  last_updated_at: string | null;
+  temperature_c: number | null;
+  humidity_pct: number | null;
+  door_open: boolean | null;
+  power_on: boolean | null;
+  is_simulated: boolean | null;
+  storage_status: "NORMAL" | "WARNING" | "CRITICAL" | "OFFLINE";
+}
+
+export interface SensorReading {
+  id: string;
+  device_id: string;
+  phc_id: string;
+  container_id: string;
+  temperature_c: number;
+  humidity_pct: number;
+  door_open: boolean;
+  power_on: boolean;
+  is_simulated: boolean;
+  recorded_at: string;
+}
+
 export interface User {
   id: string;
   employee_code: string;
@@ -386,5 +422,29 @@ export async function updateContainerStatus(
   return apiRequest<Container>(`/containers/${encodeURIComponent(containerId)}`, {
     method: "PATCH",
     body: JSON.stringify({ status }),
+  });
+}
+
+export async function fetchLiveMonitoring(phcId?: string): Promise<LiveContainerStatus[]> {
+  const qs = phcId ? `?phc_id=${encodeURIComponent(phcId)}` : "";
+  return apiRequest<LiveContainerStatus[]>(`/sensors/live${qs}`);
+}
+
+export async function fetchSensorReadings(params: {
+  container_id?: string;
+  phc_id?: string;
+  range?: "hourly" | "daily" | "weekly" | "all";
+}): Promise<SensorReading[]> {
+  const sp = new URLSearchParams();
+  if (params.container_id) sp.set("container_id", params.container_id);
+  if (params.phc_id) sp.set("phc_id", params.phc_id);
+  if (params.range) sp.set("range", params.range);
+  const qs = sp.toString() ? `?${sp.toString()}` : "";
+  return apiRequest<SensorReading[]>(`/sensors/readings${qs}`);
+}
+
+export async function simulateSensorReadings(pointsPerDevice = 1): Promise<SensorReading[]> {
+  return apiRequest<SensorReading[]>(`/sensors/simulate?points_per_device=${pointsPerDevice}`, {
+    method: "POST",
   });
 }

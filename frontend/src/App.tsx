@@ -3,10 +3,12 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext";
 import { RequireAuth, RequireRole } from "./auth/RequireAuth";
 import { AddVaccineEntryPage } from "./pages/AddVaccineEntryPage";
+import { AnalyticsPage } from "./pages/AnalyticsPage";
 import { ChangePasswordPage } from "./pages/ChangePasswordPage";
 import { ContainersPage } from "./pages/ContainersPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { InventoryPage } from "./pages/InventoryPage";
+import { LiveMonitoringPage } from "./pages/LiveMonitoringPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NurseEntriesPage } from "./pages/NurseEntriesPage";
 import { NurseRecordsPage } from "./pages/NurseRecordsPage";
@@ -71,6 +73,36 @@ export default function App() {
           />
 
           {/* Medical Officer Management Routes */}
+          <Route
+            path="/monitoring"
+            element={
+              <RequireAuth>
+                <RequireRole roles={["MEDICAL_OFFICER"]}>
+                  <LiveMonitoringPage />
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/analytics/temperature"
+            element={
+              <RequireAuth>
+                <RequireRole roles={["MEDICAL_OFFICER"]}>
+                  <AnalyticsPage metric="temperature" />
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/analytics/humidity"
+            element={
+              <RequireAuth>
+                <RequireRole roles={["MEDICAL_OFFICER"]}>
+                  <AnalyticsPage metric="humidity" />
+                </RequireRole>
+              </RequireAuth>
+            }
+          />
           <Route
             path="/phcs"
             element={

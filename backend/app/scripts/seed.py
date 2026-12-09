@@ -15,8 +15,10 @@ from app.db.session import SessionLocal, engine
 from app.models.container import Container, ContainerStatus, ContainerType
 from app.models.inventory import ApprovalStatus, ContainerVaccineRecord, VaccineBatch
 from app.models.phc import PHC
+from app.models.sensor import SensorDevice, SensorReading, SensorSourceType
 from app.models.user import Role, User, UserPHCAssignment
 from app.models.vaccine import VaccineMaster, VaccineStorageRequirement
+from app.services.sensors import generate_simulated_readings
 
 DEMO_PASSWORD = "Coldchain#2026"
 
@@ -291,6 +293,28 @@ def seed(db: Session) -> None:
             ]
         )
         print("created initial vaccine batches and inventory records")
+
+    # Seed simulated sensor devices and 24h of readings for each container.
+    for cont_code, cont in container_by_code.items():
+        dev = db.scalars(select(SensorDevice).where(SensorDevice.container_id == cont.id)).first()
+        if dev is None:
+            dev = SensorDevice(
+                phc_id=cont.phc_id,
+                container_id=cont.id,
+                device_code=f"SIM-{cont_code}",
+                source_type=SensorSourceType.SIMULATED,
+                is_online=True,
+                last_seen_at=utcnow(),
+            )
+            db.add(dev)
+            db.flush()
+            print(f"created simulated sensor {dev.device_code}")
+
+    if db.scalars(select(SensorReading)).first() is None:
+        officer = user_by_code["MO-1001"]
+        db.commit()
+        generated = generate_simulated_readings(db, officer.id, points_per_device=24, step_minutes=60)
+        print(f"generated {len(generated)} simulated sensor readings")
 
     db.commit()
 

@@ -5,7 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import audit, auth, containers, health, inventory, phcs, users, vaccines
+from app.api.routes import audit, auth, containers, health, inventory, phcs, sensors, users, vaccines
 from app.core.config import get_settings
 
 
@@ -49,6 +49,7 @@ def create_app() -> FastAPI:
         containers.router,
         inventory.router,
         audit.router,
+        sensors.router,
     ):
         app.include_router(router, prefix=settings.api_prefix)
 

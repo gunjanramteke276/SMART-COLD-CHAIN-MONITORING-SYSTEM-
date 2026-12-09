@@ -6,10 +6,19 @@ from app.models.audit import AuditLog
 from app.models.container import Container
 from app.models.inventory import ContainerVaccineRecord
 from app.models.phc import PHC
+from app.models.sensor import SensorDevice, SensorReading
 from app.models.user import User
 from app.models.vaccine import VaccineMaster
 from app.schemas.auth import MeResponse, PHCOut, TokenPair, UserOut
-from app.schemas.core import AuditLogOut, ContainerOut, InventoryRecordOut, StorageRequirementOut, VaccineOut
+from app.schemas.core import (
+    AuditLogOut,
+    ContainerOut,
+    InventoryRecordOut,
+    SensorDeviceOut,
+    SensorReadingOut,
+    StorageRequirementOut,
+    VaccineOut,
+)
 from app.services.access import assigned_phcs
 
 
@@ -138,4 +147,34 @@ def to_audit_log_out(entry: AuditLog) -> AuditLogOut:
         new_value=entry.new_value,
         reason=entry.reason,
         created_at=entry.created_at,
+    )
+
+
+def to_sensor_device_out(device: SensorDevice) -> SensorDeviceOut:
+    return SensorDeviceOut(
+        id=device.id,
+        phc_id=device.phc_id,
+        phc_code=device.phc.code,
+        container_id=device.container_id,
+        container_code=device.container.container_code,
+        container_name=device.container.name,
+        device_code=device.device_code,
+        source_type=device.source_type,
+        is_online=device.is_online,
+        last_seen_at=device.last_seen_at,
+    )
+
+
+def to_sensor_reading_out(reading: SensorReading) -> SensorReadingOut:
+    return SensorReadingOut(
+        id=reading.id,
+        device_id=reading.device_id,
+        phc_id=reading.phc_id,
+        container_id=reading.container_id,
+        temperature_c=reading.temperature_c,
+        humidity_pct=reading.humidity_pct,
+        door_open=reading.door_open,
+        power_on=reading.power_on,
+        is_simulated=reading.is_simulated,
+        recorded_at=reading.recorded_at,
     )

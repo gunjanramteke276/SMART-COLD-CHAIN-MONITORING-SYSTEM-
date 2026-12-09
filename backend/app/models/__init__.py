@@ -4,6 +4,7 @@ from app.models.audit import AuditLog
 from app.models.container import Container, ContainerStatus, ContainerType
 from app.models.inventory import ApprovalStatus, ContainerVaccineRecord, VaccineBatch
 from app.models.phc import PHC
+from app.models.sensor import SensorDevice, SensorReading, SensorSourceType
 from app.models.token import RefreshToken
 from app.models.user import Role, User, UserPHCAssignment
 from app.models.vaccine import VaccineMaster, VaccineStorageRequirement
@@ -18,6 +19,9 @@ __all__ = [
     "PHC",
     "RefreshToken",
     "Role",
+    "SensorDevice",
+    "SensorReading",
+    "SensorSourceType",
     "User",
     "UserPHCAssignment",
     "VaccineBatch",

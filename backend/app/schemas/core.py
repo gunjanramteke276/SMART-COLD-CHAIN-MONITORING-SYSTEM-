@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.models.container import ContainerStatus, ContainerType
 from app.models.inventory import ApprovalStatus
+from app.models.sensor import SensorSourceType
 
 
 class PHCCreateRequest(BaseModel):
@@ -176,6 +177,68 @@ class AuditLogOut(BaseModel):
     new_value: str | None = None
     reason: str | None = None
     created_at: datetime
+
+
+class SensorDeviceCreateRequest(BaseModel):
+    container_id: str = Field(min_length=1, max_length=36)
+    device_code: str = Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    source_type: SensorSourceType = SensorSourceType.SIMULATED
+
+
+class SensorDeviceOut(BaseModel):
+    id: str
+    phc_id: str
+    phc_code: str
+    container_id: str
+    container_code: str
+    container_name: str
+    device_code: str
+    source_type: SensorSourceType
+    is_online: bool
+    last_seen_at: datetime | None = None
+
+
+class SensorReadingCreateRequest(BaseModel):
+    device_id: str = Field(min_length=1, max_length=36)
+    temperature_c: float = Field(ge=-90.0, le=60.0)
+    humidity_pct: float = Field(ge=0.0, le=100.0)
+    door_open: bool = False
+    power_on: bool = True
+    is_simulated: bool = False
+
+
+class SensorReadingOut(BaseModel):
+    id: str
+    device_id: str
+    phc_id: str
+    container_id: str
+    temperature_c: float
+    humidity_pct: float
+    door_open: bool
+    power_on: bool
+    is_simulated: bool
+    recorded_at: datetime
+
+
+class LiveContainerStatusOut(BaseModel):
+    container_id: str
+    container_code: str
+    container_name: str
+    container_type: ContainerType
+    phc_id: str
+    phc_code: str
+    phc_name: str
+    device_id: str | None = None
+    device_code: str | None = None
+    source_type: SensorSourceType | None = None
+    is_online: bool
+    last_updated_at: datetime | None = None
+    temperature_c: float | None = None
+    humidity_pct: float | None = None
+    door_open: bool | None = None
+    power_on: bool | None = None
+    is_simulated: bool | None = None
+    storage_status: str
 
 
 class InventoryRecordOut(BaseModel):
