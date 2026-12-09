@@ -1,38 +1,40 @@
-"""
-Database package exports for SQLAlchemy ORM models and seeding helpers.
-"""
-from database.models import (
-    Facility,
-    User,
-    Refrigerator,
-    Device,
-    Sensor,
-    Telemetry,
-    Vaccine,
-    VaccineStorageRule,
-    VaccineBatch,
-    TemperatureExcursion,
-    RiskAssessment,
+"""Database package: model exports and startup helpers."""
+from database.models import (  # noqa: F401
     Alert,
-    CorrectiveAction,
     AuditLog,
+    Device,
+    Facility,
     HardwareConfig,
+    Refrigerator,
+    Telemetry,
+    TemperatureExcursion,
+    User,
+    Vaccine,
+    VaccineBatch,
+    VaccineStorageRule,
 )
+from extensions import db
 
 __all__ = [
-    "Facility",
-    "User",
-    "Refrigerator",
-    "Device",
-    "Sensor",
-    "Telemetry",
-    "Vaccine",
-    "VaccineStorageRule",
-    "VaccineBatch",
-    "TemperatureExcursion",
-    "RiskAssessment",
     "Alert",
-    "CorrectiveAction",
     "AuditLog",
+    "Device",
+    "Facility",
     "HardwareConfig",
+    "Refrigerator",
+    "Telemetry",
+    "TemperatureExcursion",
+    "User",
+    "Vaccine",
+    "VaccineBatch",
+    "VaccineStorageRule",
+    "init_db",
 ]
+
+
+def init_db():
+    """Create missing tables and add the demo records."""
+    from database.seed import seed_default_data
+
+    db.create_all()
+    seed_default_data()

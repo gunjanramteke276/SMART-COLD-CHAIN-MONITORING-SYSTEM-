@@ -1,90 +1,151 @@
 {% extends "base.html" %}
 
-{% block title %}Dashboard - Smart Cold Chain Monitor{% endblock %}
+{% block title %}Dashboard — ColdChain Monitor{% endblock %}
 
 {% block content %}
 <section class="dash-heading">
     <div class="page-title">
-        <div class="eyebrow"><span class="status-dot"></span> COLD CHAIN OVERVIEW</div>
         <h1>Vaccine storage dashboard</h1>
-        <p>Live conditions, device health, and recent activity for {{ session.get('facility', 'your facility') }}.</p>
+        <p>Live conditions for {{ session.get('facility', 'this facility') }}. Readings refresh every 3 seconds.</p>
     </div>
     <div class="dashboard-actions">
-        <span class="refresh-label"><i class="fa-regular fa-clock"></i> Updates every 3 seconds</span>
-        <a href="{{ url_for('views.sensors') }}" class="btn btn-primary"><i class="fa-solid fa-microchip"></i> Sensor diagnostics</a>
+        <span class="refresh-label">Auto-refresh · 3 s</span>
+        <a href="{{ url_for('views.sensors') }}" class="btn btn-outline">
+            <i class="fa-solid fa-microchip"></i> Sensor diagnostics
+        </a>
     </div>
 </section>
 
 <section class="summary-grid" aria-label="Cold chain summary">
     <article class="summary-card summary-temp">
-        <div class="summary-top"><span>Storage temperature</span><span class="summary-icon"><i class="fa-solid fa-temperature-half"></i></span></div>
+        <div class="summary-top"><span>Temperature</span><i class="fa-solid fa-temperature-half summary-icon"></i></div>
         <div class="summary-value" id="kpiTemp">-- <small>°C</small></div>
-        <div class="summary-bottom"><span class="badge-tag badge-success" id="kpiTempStatus">Waiting for data</span><span>Safe range 2–8°C</span></div>
+        <div class="summary-bottom">
+            <span class="badge-tag badge-success" id="kpiTempStatus">Waiting</span>
+            <span>Safe 2–8 °C</span>
+        </div>
     </article>
+
     <article class="summary-card summary-humidity">
-        <div class="summary-top"><span>Relative humidity</span><span class="summary-icon"><i class="fa-solid fa-droplet"></i></span></div>
+        <div class="summary-top"><span>Humidity</span><i class="fa-solid fa-droplet summary-icon"></i></div>
         <div class="summary-value" id="kpiHumidity">-- <small>%</small></div>
-        <div class="summary-bottom"><span>Storage chamber</span><span id="humidityUpdated">Latest reading</span></div>
+        <div class="summary-bottom">
+            <span id="humidityUpdated">No reading</span>
+            <span>30–75 %</span>
+        </div>
     </article>
+
     <article class="summary-card summary-device">
-        <div class="summary-top"><span>Device connection</span><span class="summary-icon"><i class="fa-solid fa-tower-broadcast"></i></span></div>
+        <div class="summary-top"><span>Device</span><i class="fa-solid fa-tower-broadcast summary-icon"></i></div>
         <div class="summary-value summary-word" id="dashboardDeviceState">Simulated</div>
-        <div class="summary-bottom"><span class="badge-tag badge-info" id="dashboardSourceBadge">Fallback data</span><span id="dashboardDeviceId">ESP32</span></div>
+        <div class="summary-bottom">
+            <span class="badge-tag badge-info" id="dashboardSourceBadge">Simulation</span>
+            <span id="dashboardDeviceId">ESP32</span>
+        </div>
     </article>
+
     <article class="summary-card summary-alerts">
-        <div class="summary-top"><span>Unacknowledged alerts</span><span class="summary-icon"><i class="fa-solid fa-bell"></i></span></div>
+        <div class="summary-top"><span>Open alerts</span><i class="fa-solid fa-bell summary-icon"></i></div>
         <div class="summary-value" id="dashboardAlertCount">0</div>
-        <div class="summary-bottom"><span id="dashboardAlertSummary">No pending alerts</span><a href="{{ url_for('views.alerts') }}">Review alerts <i class="fa-solid fa-arrow-right"></i></a></div>
+        <div class="summary-bottom">
+            <span id="dashboardAlertSummary">No pending alerts</span>
+            <a href="{{ url_for('views.alerts') }}">Review <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
     </article>
 </section>
 
 <section class="dashboard-columns">
     <div class="dashboard-main-column">
         <article class="card dashboard-panel">
-            <div class="panel-heading"><div><span class="section-kicker">ENVIRONMENT</span><h2>Temperature history</h2></div><span class="badge-tag badge-info">Safe band · 2°C–8°C</span></div>
+            <div class="panel-heading">
+                <div>
+                    <span class="section-kicker">Environment</span>
+                    <h2>Temperature, last 20 readings</h2>
+                </div>
+                <span class="badge-tag badge-info">Safe band 2–8 °C</span>
+            </div>
             <div class="chart-wrap"><canvas id="simpleTempChart"></canvas></div>
         </article>
+
         <article class="card dashboard-panel historical-panel" id="historicalTrendsPanel">
             <div class="panel-heading historical-heading">
                 <div>
-                    <span class="section-kicker">HISTORICAL TELEMETRY</span>
-                    <h2>Temperature, humidity &amp; pressure trends</h2>
+                    <span class="section-kicker">History</span>
+                    <h2>Temperature, humidity and pressure</h2>
                 </div>
-                <div class="history-range-group" role="group" aria-label="Historical time range">
-                    <button type="button" class="history-range-btn active" data-history-range="24h">Last 24 hours</button>
-                    <button type="button" class="history-range-btn" data-history-range="7d">Last 7 days</button>
-                    <button type="button" class="history-range-btn" data-history-range="30d">Last 30 days</button>
+                <div class="history-range-group" role="group" aria-label="History range">
+                    <button type="button" class="history-range-btn active" data-history-range="24h">24 h</button>
+                    <button type="button" class="history-range-btn" data-history-range="7d">7 days</button>
+                    <button type="button" class="history-range-btn" data-history-range="30d">30 days</button>
                 </div>
             </div>
             <div class="historical-charts-grid">
                 <div class="historical-chart-card">
-                    <div class="historical-chart-meta"><strong><i class="fa-solid fa-temperature-half"></i> Temperature (°C)</strong><span id="histTempStats">Min — · Avg — · Max —</span></div>
+                    <div class="historical-chart-meta">
+                        <strong><i class="fa-solid fa-temperature-half"></i> Temperature (°C)</strong>
+                        <span id="histTempStats">Min — · Avg — · Max —</span>
+                    </div>
                     <div class="chart-wrap chart-wrap-sm"><canvas id="histTempChart"></canvas></div>
                 </div>
                 <div class="historical-chart-card">
-                    <div class="historical-chart-meta"><strong><i class="fa-solid fa-droplet"></i> Humidity (%)</strong><span id="histHumidityStats">Min — · Avg — · Max —</span></div>
+                    <div class="historical-chart-meta">
+                        <strong><i class="fa-solid fa-droplet"></i> Humidity (%)</strong>
+                        <span id="histHumidityStats">Min — · Avg — · Max —</span>
+                    </div>
                     <div class="chart-wrap chart-wrap-sm"><canvas id="histHumidityChart"></canvas></div>
                 </div>
                 <div class="historical-chart-card">
-                    <div class="historical-chart-meta"><strong><i class="fa-solid fa-gauge-high"></i> Pressure (hPa)</strong><span id="histPressureStats">Min — · Avg — · Max —</span></div>
+                    <div class="historical-chart-meta">
+                        <strong><i class="fa-solid fa-gauge-high"></i> Pressure (hPa)</strong>
+                        <span id="histPressureStats">Min — · Avg — · Max —</span>
+                    </div>
                     <div class="chart-wrap chart-wrap-sm"><canvas id="histPressureChart"></canvas></div>
                 </div>
             </div>
         </article>
+
         <article class="card dashboard-panel readings-panel">
-            <div class="panel-heading"><div><span class="section-kicker">TELEMETRY</span><h2>Recent sensor readings</h2></div><a href="{{ url_for('views.sensors') }}" class="text-link">Sensor details <i class="fa-solid fa-arrow-right"></i></a></div>
+            <div class="panel-heading">
+                <div>
+                    <span class="section-kicker">Telemetry</span>
+                    <h2>Recent readings</h2>
+                </div>
+                <a href="{{ url_for('views.sensors') }}" class="text-link">All readings <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
             <div class="table-responsive">
                 <table class="data-table readings-table">
-                    <thead><tr><th>Time</th><th>Temperature</th><th>Humidity</th><th>Pressure</th><th>Door</th><th>Source</th></tr></thead>
-                    <tbody id="dashboardReadingsBody"><tr><td colspan="6" class="empty-state">Waiting for sensor readings…</td></tr></tbody>
+                    <thead>
+                        <tr><th>Time</th><th>Temp</th><th>Humidity</th><th>Pressure</th><th>Door</th><th>Source</th></tr>
+                    </thead>
+                    <tbody id="dashboardReadingsBody">
+                        <tr><td colspan="6" class="empty-state">Waiting for sensor readings…</td></tr>
+                    </tbody>
                 </table>
             </div>
         </article>
+
         <article class="card dashboard-panel alert-panel">
-            <div class="panel-heading"><div><span class="section-kicker">NEEDS ATTENTION</span><h2>Alert summary</h2></div><a href="{{ url_for('views.alerts') }}" class="text-link">All alerts <i class="fa-solid fa-arrow-right"></i></a></div>
-            <div class="alert-summary-strip"><div><strong id="alertCriticalCount">0</strong><span>Critical</span></div><div><strong id="alertWarningCount">0</strong><span>Warnings</span></div><div><strong id="alertAckCount">0</strong><span>Acknowledged</span></div></div>
+            <div class="panel-heading">
+                <div>
+                    <span class="section-kicker">Attention</span>
+                    <h2>Alert summary</h2>
+                </div>
+                <a href="{{ url_for('views.alerts') }}" class="text-link">All alerts <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+            <div class="alert-summary-strip">
+                <div><strong id="alertCriticalCount">0</strong><span>Critical</span></div>
+                <div><strong id="alertWarningCount">0</strong><span>Warnings</span></div>
+                <div><strong id="alertAckCount">0</strong><span>Acknowledged</span></div>
+            </div>
             <div class="table-responsive">
-                <table class="data-table"><thead><tr><th>Severity</th><th>Type</th><th>Notification</th><th>Time</th><th>Action</th></tr></thead><tbody id="dashboardAlertsBody"><tr><td colspan="5" class="empty-state">Loading alerts…</td></tr></tbody></table>
+                <table class="data-table">
+                    <thead>
+                        <tr><th>Severity</th><th>Type</th><th>Message</th><th>Time</th><th>Action</th></tr>
+                    </thead>
+                    <tbody id="dashboardAlertsBody">
+                        <tr><td colspan="5" class="empty-state">Loading alerts…</td></tr>
+                    </tbody>
+                </table>
             </div>
         </article>
     </div>
@@ -92,49 +153,117 @@
     <aside class="dashboard-side-column">
         <article class="card dashboard-panel risk-panel" id="riskEngineCard">
             <div class="panel-heading">
-                <div><span class="section-kicker">AI PREDICTION ENGINE</span><h2>Cold chain risk</h2></div>
-                <span class="badge-tag badge-success" id="riskLevelBadge">Low Risk</span>
+                <div>
+                    <span class="section-kicker">Assessment</span>
+                    <h2>Cold chain risk</h2>
+                </div>
+                <span class="badge-tag badge-success" id="riskLevelBadge">Low risk</span>
             </div>
             <div class="risk-score-row">
-                <div><small>AI risk score</small><strong id="riskScoreValue">0 <small>/ 100</small></strong></div>
-                <div class="risk-meter" aria-hidden="true"><div class="risk-meter-fill risk-low" id="riskMeterFill" style="width:0%;"></div></div>
+                <div>
+                    <small>Risk score</small>
+                    <strong id="riskScoreValue">0 <small>/ 100</small></strong>
+                </div>
+                <div class="risk-meter" aria-hidden="true">
+                    <div class="risk-meter-fill risk-low" id="riskMeterFill" style="width:0%;"></div>
+                </div>
             </div>
             <p class="risk-summary-text" id="riskSummaryText">Evaluating cold chain telemetry…</p>
             <ul class="risk-warnings-list" id="riskWarningsList">
                 <li class="risk-warning-ok"><i class="fa-solid fa-circle-check"></i> No active risk warnings.</li>
             </ul>
             <div class="risk-recommendation" id="riskRecommendation">Continue routine cold chain monitoring.</div>
-            <div class="risk-summary-text">Prediction confidence: <strong id="predictionConfidence">—</strong></div>
-            <div class="risk-summary-text" id="environmentalInsightsSummary">Environmental insights will appear with telemetry.</div>
+            <p class="risk-summary-text" style="margin-top:8px;">Trend confidence: <strong id="predictionConfidence">—</strong></p>
+            <p class="risk-summary-text" id="environmentalInsightsSummary">Environmental insights appear with telemetry.</p>
             <ul class="risk-warnings-list" id="environmentalInsightsList"></ul>
         </article>
+
         <article class="card dashboard-panel prediction-panel">
-            <div class="panel-heading"><div><span class="section-kicker">MACHINE LEARNING</span><h2>Temperature forecast</h2></div><span class="badge-tag badge-info">Next 2 hours</span></div>
-            <div class="chart-wrap chart-wrap-sm"><canvas id="predictedTempChart" aria-label="Predicted temperature for the next two hours"></canvas></div>
-            <div class="risk-summary-text" id="predictionValues">30 min: — · 1 hour: — · 2 hours: —</div>
+            <div class="panel-heading">
+                <div>
+                    <span class="section-kicker">Projection</span>
+                    <h2>Temperature trend</h2>
+                </div>
+                <span class="badge-tag badge-info">Next 2 h</span>
+            </div>
+            <div class="chart-wrap chart-wrap-sm">
+                <canvas id="predictedTempChart" aria-label="Projected temperature for the next two hours"></canvas>
+            </div>
+            <p class="risk-summary-text" id="predictionValues" style="margin-top:8px;">30 min: — · 1 h: — · 2 h: —</p>
         </article>
+
         <article class="card dashboard-panel vaccine-risk-panel">
-            <div class="panel-heading"><div><span class="section-kicker">VACCINE STORAGE</span><h2>Vaccine risk assessment</h2></div></div>
-            <ul class="risk-warnings-list" id="vaccineRiskList"><li class="risk-warning-ok">No vaccine batch assessment available.</li></ul>
-        </article>
-        <article class="card dashboard-panel device-panel">
-            <div class="panel-heading"><div><span class="section-kicker">TELEMETRY UNIT</span><h2>Device status</h2></div><a href="{{ url_for('views.device_status') }}" class="icon-link" aria-label="Device details"><i class="fa-solid fa-arrow-up-right-from-square"></i></a></div>
-            <div class="device-hero"><span class="device-illustration"><i class="fa-solid fa-snowflake"></i></span><div><strong id="deviceStatusTitle">Telemetry gateway</strong><span id="deviceStatusSubtitle">Awaiting telemetry</span></div><span class="device-live-dot" id="deviceLiveDot"></span></div>
-            <ul class="device-status-list">
-                <li><span><i class="fa-solid fa-microchip"></i> Unit connection</span><strong id="deviceConnectionValue">Checking</strong></li>
-                <li><span><i class="fa-solid fa-gauge-high"></i> Barometric pressure</span><strong id="pressureStatusValue">Checking</strong></li>
-                <li><span><i class="fa-solid fa-battery-slash"></i> Battery monitoring</span><strong>Disabled</strong></li>
-                <li><span><i class="fa-solid fa-door-closed"></i> Storage door</span><strong id="doorStatusValue">--</strong></li>
-                <li><span><i class="fa-solid fa-volume-high"></i> Audible alarm</span><strong id="buzzerStatusValue">Quiet</strong></li>
+            <div class="panel-heading">
+                <div>
+                    <span class="section-kicker">Inventory</span>
+                    <h2>Vaccine risk</h2>
+                </div>
+            </div>
+            <ul class="risk-warnings-list" id="vaccineRiskList">
+                <li class="risk-warning-ok">No vaccine batch assessment available.</li>
             </ul>
-            <div class="device-reading"><span>Current pressure</span><strong id="kpiPressure">-- <small>hPa</small></strong></div>
-            <div class="lcd-preview"><div class="lcd-caption"><i class="fa-solid fa-display"></i> LCD preview</div><div class="lcd-module"><div class="lcd-line" id="lcdLine1">T: --.-C H: --%</div><div class="lcd-line" id="lcdLine2">WAITING SENSORS</div></div></div>
         </article>
+
+        <article class="card dashboard-panel device-panel">
+            <div class="panel-heading">
+                <div>
+                    <span class="section-kicker">Unit</span>
+                    <h2>Device status</h2>
+                </div>
+                <a href="{{ url_for('views.device_status') }}" class="icon-link" aria-label="Device details">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                </a>
+            </div>
+            <div class="device-hero">
+                <span class="device-illustration"><i class="fa-solid fa-snowflake"></i></span>
+                <div>
+                    <strong id="deviceStatusTitle">Telemetry unit</strong>
+                    <span id="deviceStatusSubtitle">Awaiting telemetry</span>
+                </div>
+                <span class="device-live-dot" id="deviceLiveDot"></span>
+            </div>
+            <ul class="device-status-list">
+                <li><span><i class="fa-solid fa-tower-broadcast"></i> Connection</span><strong id="deviceConnectionValue">Checking</strong></li>
+                <li><span><i class="fa-solid fa-gauge-high"></i> Pressure sensor</span><strong id="pressureStatusValue">Checking</strong></li>
+                <li><span><i class="fa-solid fa-battery-slash"></i> Battery sensing</span><strong>Disabled</strong></li>
+                <li><span><i class="fa-solid fa-door-closed"></i> Lid</span><strong id="doorStatusValue">--</strong></li>
+                <li><span><i class="fa-solid fa-volume-high"></i> Buzzer</span><strong id="buzzerStatusValue">Quiet</strong></li>
+            </ul>
+            <div class="device-reading">
+                <span>Pressure</span>
+                <strong id="kpiPressure">-- <small>hPa</small></strong>
+            </div>
+            <div class="lcd-preview">
+                <div class="lcd-caption">LCD module · 16×2</div>
+                <div class="lcd-module">
+                    <div class="lcd-line" id="lcdLine1">T: --.-C H: --%</div>
+                    <div class="lcd-line" id="lcdLine2">WAITING SENSORS</div>
+                </div>
+            </div>
+        </article>
+
         <article class="card dashboard-panel quick-links-panel">
-            <div class="panel-heading"><div><span class="section-kicker">QUICK ACCESS</span><h2>Monitoring tools</h2></div></div>
-            <a class="quick-link" href="{{ url_for('views.sensors') }}"><span><i class="fa-solid fa-wave-square"></i></span><div><strong>Sensor diagnostics</strong><small>Readings and configuration</small></div><i class="fa-solid fa-chevron-right"></i></a>
-            <a class="quick-link" href="{{ url_for('views.alerts') }}"><span><i class="fa-solid fa-bell"></i></span><div><strong>Alerts &amp; buzzer</strong><small>Review and acknowledge events</small></div><i class="fa-solid fa-chevron-right"></i></a>
-            <a class="quick-link" href="{{ url_for('views.device_status') }}"><span><i class="fa-solid fa-network-wired"></i></span><div><strong>Device status</strong><small>Connection and hardware details</small></div><i class="fa-solid fa-chevron-right"></i></a>
+            <div class="panel-heading">
+                <div>
+                    <span class="section-kicker">Shortcuts</span>
+                    <h2>Monitoring tools</h2>
+                </div>
+            </div>
+            <a class="quick-link" href="{{ url_for('views.sensors') }}">
+                <span><i class="fa-solid fa-wave-square"></i></span>
+                <div><strong>Sensor diagnostics</strong><small>Reading detail and pressure toggle</small></div>
+                <i class="fa-solid fa-chevron-right"></i>
+            </a>
+            <a class="quick-link" href="{{ url_for('views.alerts') }}">
+                <span><i class="fa-solid fa-bell"></i></span>
+                <div><strong>Alerts</strong><small>Acknowledge excursion and door events</small></div>
+                <i class="fa-solid fa-chevron-right"></i>
+            </a>
+            <a class="quick-link" href="{{ url_for('views.device_status') }}">
+                <span><i class="fa-solid fa-tower-broadcast"></i></span>
+                <div><strong>Device status</strong><small>Connection, pinout and ESP32 example</small></div>
+                <i class="fa-solid fa-chevron-right"></i>
+            </a>
         </article>
     </aside>
 </section>

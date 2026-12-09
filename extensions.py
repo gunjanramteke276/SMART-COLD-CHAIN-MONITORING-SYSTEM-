@@ -1,8 +1,4 @@
-"""
-Shared Flask extension instances to prevent circular imports across blueprints and models.
-"""
+"""Shared extension instances (imported by models and the app factory)."""
 from flask_sqlalchemy import SQLAlchemy
-from flask_migrate import Migrate
 
 db = SQLAlchemy()
-migrate = Migrate()

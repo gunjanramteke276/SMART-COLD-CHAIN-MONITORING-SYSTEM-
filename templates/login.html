@@ -3,192 +3,83 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Cold Chain IoT Monitor - Login</title>
-    <!-- Fonts, Bootstrap 5 & Icons -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <title>Sign in — ColdChain Monitor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <style>
-        .login-page-wrapper {
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: radial-gradient(circle at top right, #0f2b48, #0a192f);
-            padding: 1.5rem;
-        }
-        .login-card-container {
-            width: 100%;
-            max-width: 420px;
-            background: #ffffff;
-            border-radius: var(--radius-lg);
-            padding: 2.25rem;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
-        }
-        .login-header {
-            text-align: center;
-            margin-bottom: 1.75rem;
-        }
-        .login-logo {
-            width: 58px;
-            height: 58px;
-            background: var(--teal-50);
-            border: 2px solid var(--teal-400);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.6rem;
-            color: var(--teal-600);
-            margin: 0 auto 0.75rem auto;
-        }
-        .login-title {
-            font-size: 1.35rem;
-            font-weight: 700;
-            color: var(--navy-900);
-        }
-        .login-desc {
-            font-size: 0.82rem;
-            color: var(--text-secondary);
-            margin-top: 0.25rem;
-        }
-        .form-group {
-            margin-bottom: 1.25rem;
-        }
-        .form-group label {
-            display: block;
-            font-size: 0.82rem;
-            font-weight: 600;
-            margin-bottom: 0.4rem;
-            color: var(--navy-800);
-        }
-        .input-wrap {
-            position: relative;
-        }
-        .input-wrap i {
-            position: absolute;
-            left: 0.85rem;
-            top: 50%;
-            transform: translateY(-50%);
-            color: var(--text-muted);
-        }
-        .input-wrap input {
-            width: 100%;
-            padding: 0.7rem 0.85rem 0.7rem 2.4rem;
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-sm);
-            font-size: 0.9rem;
-            outline: none;
-            transition: border-color 0.2s;
-        }
-        .input-wrap input:focus {
-            border-color: var(--teal-500);
-            box-shadow: 0 0 0 3px rgba(0, 163, 137, 0.15);
-        }
-        .hardware-badge-strip {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.35rem;
-            margin: 1.25rem 0;
-            justify-content: center;
-        }
-        .hw-tag {
-            font-size: 0.7rem;
-            background: var(--ice-blue-50);
-            color: var(--navy-800);
-            border: 1px solid var(--ice-blue-100);
-            padding: 0.15rem 0.45rem;
-            border-radius: 4px;
-            font-weight: 500;
-        }
-        .demo-box {
-            margin-top: 1.5rem;
-            padding: 0.85rem;
-            background: var(--ice-blue-50);
-            border: 1px dashed var(--ice-blue-100);
-            border-radius: var(--radius-sm);
-            font-size: 0.75rem;
-            color: var(--text-secondary);
-        }
-        .demo-chip {
-            display: inline-block;
-            background: #ffffff;
-            border: 1px solid var(--border-color);
-            padding: 0.2rem 0.5rem;
-            border-radius: 4px;
-            margin: 0.2rem;
-            cursor: pointer;
-            font-weight: 500;
-        }
-        .demo-chip:hover {
-            border-color: var(--teal-500);
-            color: var(--teal-600);
-        }
-    </style>
 </head>
-<body class="login-page-wrapper">
-    <div class="login-card-container">
-        <div class="login-header">
-            <div class="login-logo">
-                <i class="fa-solid fa-snowflake"></i>
+<body>
+    <div class="auth-shell">
+        <section class="auth-brand">
+            <div class="auth-lockup">
+                <span class="auth-mark"><i class="fa-solid fa-snowflake"></i></span>
+                <strong>ColdChain</strong>
+                <span>Vaccine cold chain</span>
             </div>
-            <h1 class="login-title">Vaccine Cold Chain Monitor</h1>
-            <p class="login-desc">Clinical Cold Chain Telemetry &amp; Vaccine Safety Platform</p>
-        </div>
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }}" style="margin-bottom: 1rem; font-size: 0.82rem; padding: 0.65rem 0.85rem;">
-                        {{ message }}
+            <div class="auth-statement">
+                <h1>Keep every vaccine inside the 2–8 °C corridor.</h1>
+                <p>Temperature, humidity and door events arrive from the ESP32 unit in the cold room. The system records each reading, raises alerts outside the safe range, and keeps the vaccine inventory next to the data.</p>
+
+                <ul class="auth-signals">
+                    <li><i class="fa-solid fa-temperature-half"></i> Chamber temperature <code>DS18B20</code></li>
+                    <li><i class="fa-solid fa-droplet"></i> Relative humidity <code>AHT20</code></li>
+                    <li><i class="fa-solid fa-clock"></i> Local time <code>DS3231</code></li>
+                    <li><i class="fa-solid fa-door-closed"></i> Lid state <code>Reed</code></li>
+                    <li><i class="fa-solid fa-display"></i> Local display <code>16×2</code></li>
+                    <li><i class="fa-solid fa-volume-high"></i> Buzzer <code>GPIO 15</code></li>
+                </ul>
+            </div>
+
+            <div class="auth-footnote">Internal demo build · Data stays on this machine</div>
+        </section>
+
+        <section class="auth-panel">
+            <form class="auth-form" action="{{ url_for('auth.login') }}" method="POST">
+                <h2>Operator sign in</h2>
+                <p>Use your facility account to open the monitoring pages.</p>
+
+                <div class="auth-messages">
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
+                        {% endfor %}
+                    {% endwith %}
+                </div>
+
+                <div class="auth-field">
+                    <label for="username">Username or email</label>
+                    <input type="text" id="username" name="username" required autocomplete="username" autofocus>
+                </div>
+
+                <div class="auth-field">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required autocomplete="current-password">
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign in
+                </button>
+
+                <div class="auth-demo">
+                    <span>Demo accounts</span>
+                    <div class="auth-chips">
+                        <button type="button" class="demo-chip" onclick="fillCreds('operator_anita', 'password123')">Anita · cold chain handler</button>
+                        <button type="button" class="demo-chip" onclick="fillCreds('phc_staff_rajesh', 'password123')">Dr. Rajesh · medical officer</button>
+                        <button type="button" class="demo-chip" onclick="fillCreds('health_admin', 'password123')">Dr. Rao · health authority</button>
                     </div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-
-        <form action="{{ url_for('auth.login') }}" method="POST">
-            <div class="form-group">
-                <label for="username">Operator Username or Email</label>
-                <div class="input-wrap">
-                    <i class="fa-regular fa-user"></i>
-                    <input type="text" id="username" name="username" value="operator_anita" required placeholder="Enter username">
                 </div>
-            </div>
-
-            <div class="form-group">
-                <label for="password">Password</label>
-                <div class="input-wrap">
-                    <i class="fa-solid fa-lock"></i>
-                    <input type="password" id="password" name="password" value="password123" required placeholder="••••••••">
-                </div>
-            </div>
-
-            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.75rem; margin-top: 0.5rem;">
-                <i class="fa-solid fa-right-to-bracket"></i> Sign In to Monitor
-            </button>
-        </form>
-
-        <div class="demo-box">
-            <strong><i class="fa-solid fa-key"></i> Quick Login (Click to fill):</strong>
-            <div style="margin-top: 0.35rem;">
-                <span class="demo-chip" onclick="fillCreds('operator_anita', 'password123')">
-                    Operator Anita
-                </span>
-                <span class="demo-chip" onclick="fillCreds('phc_staff_rajesh', 'password123')">
-                    Dr. Rajesh (PHC)
-                </span>
-                <span class="demo-chip" onclick="fillCreds('health_admin', 'password123')">
-                    Health Admin
-                </span>
-            </div>
-        </div>
+            </form>
+        </section>
     </div>
 
     <script>
-        function fillCreds(u, p) {
-            document.getElementById('username').value = u;
-            document.getElementById('password').value = p;
+        function fillCreds(username, password) {
+            document.getElementById('username').value = username;
+            document.getElementById('password').value = password;
         }
     </script>
 </body>

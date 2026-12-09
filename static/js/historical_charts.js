@@ -39,25 +39,25 @@ async function loadHistoricalCharts(rangeKey) {
             labels,
             label: "Temperature (°C)",
             values: temps,
-            color: "#00a389",
-            bg: "rgba(0, 163, 137, 0.10)",
+            color: "#1e5c45",
+            bg: "rgba(30, 92, 69, 0.08)",
             unit: "°C",
             extraDatasets: [
                 {
-                    label: "Max Safe (8°C)",
+                    label: "Upper limit (8 °C)",
                     data: labels.map(() => 8.0),
-                    borderColor: "#ef4444",
+                    borderColor: "#a5302a",
                     borderDash: [4, 4],
-                    borderWidth: 1.25,
+                    borderWidth: 1,
                     pointRadius: 0,
                     fill: false
                 },
                 {
-                    label: "Min Safe (2°C)",
+                    label: "Lower limit (2 °C)",
                     data: labels.map(() => 2.0),
-                    borderColor: "#3b82f6",
+                    borderColor: "#2b4f6d",
                     borderDash: [4, 4],
-                    borderWidth: 1.25,
+                    borderWidth: 1,
                     pointRadius: 0,
                     fill: false
                 }
@@ -68,8 +68,8 @@ async function loadHistoricalCharts(rangeKey) {
             labels,
             label: "Humidity (%)",
             values: hums,
-            color: "#217bb3",
-            bg: "rgba(33, 123, 179, 0.10)",
+            color: "#2b4f6d",
+            bg: "rgba(43, 79, 109, 0.08)",
             unit: "%"
         });
 
@@ -77,8 +77,8 @@ async function loadHistoricalCharts(rangeKey) {
             labels,
             label: "Pressure (hPa)",
             values: press,
-            color: "#7559c5",
-            bg: "rgba(117, 89, 197, 0.10)",
+            color: "#6b6459",
+            bg: "rgba(107, 100, 89, 0.08)",
             unit: " hPa"
         });
     } catch (err) {

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Page not found — ColdChain Monitor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="error-page">
+    <main class="error-card">
+        <span class="error-code">ERROR 404</span>
+        <h1>Page not found</h1>
+        <p>This address does not match a page in the monitor. Go back to the dashboard and continue from there.</p>
+        <a class="btn btn-primary" href="{{ url_for('views.home') }}">Back to dashboard</a>
+    </main>
+</body>
+</html>

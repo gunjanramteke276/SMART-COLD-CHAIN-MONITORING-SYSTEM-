@@ -16,6 +16,14 @@ let simpleTempChart = null;
 let predictedTempChart = null;
 let pollTimer = null;
 
+// Chart.js follows the interface font and palette.
+if (typeof Chart !== "undefined") {
+    Chart.defaults.font.family = "'IBM Plex Mono', monospace";
+    Chart.defaults.font.size = 10;
+    Chart.defaults.color = "#7b8079";
+    Chart.defaults.borderColor = "#e9e9e1";
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     initSidebar();
     initSimulationButtons();
@@ -296,29 +304,29 @@ function renderSimpleTempChart(history) {
                 {
                     label: 'Chamber Temperature (°C)',
                     data: temps,
-                    borderColor: '#00a389',
-                    backgroundColor: 'rgba(0, 163, 137, 0.08)',
-                    borderWidth: 2.5,
+                    borderColor: '#1e5c45',
+                    backgroundColor: 'rgba(30, 92, 69, 0.07)',
+                    borderWidth: 2,
                     fill: true,
-                    tension: 0.25,
-                    pointRadius: 3,
-                    pointBackgroundColor: temps.map(t => (t < 2.0 || t > 8.0) ? '#ef4444' : '#00a389')
+                    tension: 0.2,
+                    pointRadius: 2.5,
+                    pointBackgroundColor: temps.map(t => (t < 2.0 || t > 8.0) ? '#a5302a' : '#1e5c45')
                 },
                 {
-                    label: 'Upper Threshold (8°C)',
+                    label: 'Upper limit (8 °C)',
                     data: upperLimit,
-                    borderColor: '#ef4444',
-                    borderDash: [5, 5],
-                    borderWidth: 1.5,
+                    borderColor: '#a5302a',
+                    borderDash: [4, 4],
+                    borderWidth: 1,
                     fill: false,
                     pointRadius: 0
                 },
                 {
-                    label: 'Lower Threshold (2°C)',
+                    label: 'Lower limit (2 °C)',
                     data: lowerLimit,
-                    borderColor: '#3b82f6',
-                    borderDash: [5, 5],
-                    borderWidth: 1.5,
+                    borderColor: '#2b4f6d',
+                    borderDash: [4, 4],
+                    borderWidth: 1,
                     fill: false,
                     pointRadius: 0
                 }
@@ -334,7 +342,8 @@ function renderSimpleTempChart(history) {
                     ticks: { callback: v => `${v}°C` }
                 },
                 x: {
-                    grid: { display: false }
+                    grid: { display: false },
+                    ticks: { maxTicksLimit: 7 }
                 }
             }
         }
@@ -364,7 +373,7 @@ function renderDashboardAlerts(alerts) {
                 <td>
                     ${a.acknowledged ? 
                         '<span class="badge-tag badge-success"><i class="fa-solid fa-check"></i> Acked</span>' : 
-                        `<button class="btn btn-sm btn-outline" onclick="ackAlert(${a.id})">Acknowledge</button>`
+                        `<button class="btn btn-sm btn-outline" onclick="ackAlert(${a.id})">Ack</button>`
                     }
                 </td>
             </tr>
@@ -419,7 +428,7 @@ function renderDashboardRisk(risk) {
     const factors = (risk.contributing_factors || []).slice(0, 3);
     if (insightList && factors.length) {
         const factorText = factors.map(item => `${String(item.feature).replaceAll("_", " ")} ${(Number(item.importance) * 100).toFixed(0)}%`).join(" · ");
-        insightList.insertAdjacentHTML("beforeend", `<li class="risk-warn-info"><i class="fa-solid fa-chart-simple"></i> Model factors: ${escapeRiskHtml(factorText)}</li>`);
+        insightList.insertAdjacentHTML("beforeend", `<li class="risk-warn-info"><i class="fa-solid fa-chart-simple"></i> Risk factors: ${escapeRiskHtml(factorText)}</li>`);
     }
     renderVaccineRisk(risk.vaccine_risks || []);
 
@@ -449,14 +458,25 @@ function renderPredictedTemperature(forecast) {
         predictedTempChart.data.datasets[0].data = values;
         predictedTempChart.update("none");
     } else {
+        const numbers = values.filter(value => typeof value === "number");
+        const low = numbers.length ? Math.min(...numbers) : 0;
+        const high = numbers.length ? Math.max(...numbers) : 10;
         predictedTempChart = new Chart(canvas.getContext("2d"), {
             type: "line",
-            data: { labels, datasets: [{ label: "Predicted temperature (°C)", data: values,
-                borderColor: "#7559c5", backgroundColor: "rgba(117,89,197,.12)",
-                borderWidth: 2.5, pointRadius: 3, tension: .3, fill: true }] },
-            options: { responsive: true, maintainAspectRatio: false,
+            data: { labels, datasets: [{ label: "Projected temperature (°C)", data: values,
+                borderColor: "#2b4f6d", backgroundColor: "rgba(43,79,109,.08)",
+                borderWidth: 2, pointRadius: 2.5, tension: .2, fill: true }] },
+            options: {
+                responsive: true, maintainAspectRatio: false,
                 plugins: { legend: { display: false } },
-                scales: { y: { title: { display: true, text: "°C" } } } }
+                scales: {
+                    y: {
+                        suggestedMin: Math.max(0, low - 0.5),
+                        suggestedMax: Math.min(12, high + 0.5),
+                        ticks: { callback: v => `${Number(v).toFixed(1)}°C` }
+                    }
+                }
+            }
         });
     }
     setText("predictionValues", `30 min: ${forecast.predictions?.["30m"] ?? "—"}°C · 1 hour: ${forecast.predictions?.["60m"] ?? "—"}°C · 2 hours: ${forecast.predictions?.["120m"] ?? "—"}°C`);

@@ -1,76 +1,60 @@
 {% extends "base.html" %}
 
-{% block title %}Alerts &amp; Buzzer Events - Smart Cold Chain IoT Monitor{% endblock %}
+{% block title %}Alerts — ColdChain Monitor{% endblock %}
 
 {% block content %}
 <div class="page-header">
     <div class="page-title">
-        <h1>Cold Chain Alerts &amp; Alarm Log</h1>
-        <p>Notifications triggered by temperature thresholds (&gt;8°C, &lt;2°C) and door open events.</p>
+        <h1>Alerts and alarm log</h1>
+        <p>Events raised by the unit: temperature outside 2–8 °C, open lid, low battery and lost connection.</p>
     </div>
     <div class="page-actions">
         <button class="btn btn-outline" onclick="clearAllAlerts()">
-            <i class="fa-solid fa-check-double"></i> Acknowledge All
+            <i class="fa-solid fa-check-double"></i> Acknowledge all
         </button>
     </div>
 </div>
 
-<!-- Buzzer Alert Trigger Summary Banner -->
-<div class="card" style="border-left: 6px solid #00a389; margin-bottom: 1.5rem;">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
-        <div>
-            <h3 style="font-size:1.05rem; font-weight:700; color:var(--navy-900); margin-bottom:0.25rem;">
-                <i class="fa-solid fa-bullhorn" style="color:var(--teal-500); margin-right:0.4rem;"></i>
-                Active Buzzer Conditions (Hardware Audio Indicator)
-            </h3>
-            <p style="font-size:0.82rem; color:var(--text-secondary);">
-                When triggered, the physical buzzer sounds and website displays prominent critical notifications.
-            </p>
-        </div>
-        <div style="display:flex; gap:0.5rem;">
-            <span class="badge-tag badge-danger">High Temp (&gt;8°C)</span>
-            <span class="badge-tag badge-warning">Low Temp (&lt;2°C)</span>
-            <span class="badge-tag badge-danger">Door Open Event</span>
-        </div>
+<div class="table-note">
+    <strong>Buzzer conditions.</strong> The physical buzzer sounds when temperature goes above 8 °C or below 2 °C, and when the lid opens. Each condition also writes an alert here.
+    <div class="trigger-list" style="margin-top:8px;">
+        <span class="badge-tag badge-danger">High temp &gt; 8 °C</span>
+        <span class="badge-tag badge-warning">Low temp &lt; 2 °C</span>
+        <span class="badge-tag badge-warning">Lid open</span>
+        <span class="badge-tag badge-info">Device offline</span>
     </div>
 </div>
 
-<!-- Alert Filters -->
-<div class="card" style="padding: 0.85rem 1.25rem; margin-bottom: 1.25rem;">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
-        <div style="display:flex; gap:0.4rem; align-items:center;">
-            <span style="font-size:0.82rem; font-weight:600; color:var(--text-secondary); margin-right:0.4rem;">Filter:</span>
-            <button class="btn btn-sm btn-outline active" onclick="applyAlertFilter('ALL', this)">All</button>
-            <button class="btn btn-sm btn-outline" onclick="applyAlertFilter('HIGH_TEMP', this)">High Temp</button>
-            <button class="btn btn-sm btn-outline" onclick="applyAlertFilter('LOW_TEMP', this)">Low Temp</button>
-            <button class="btn btn-sm btn-outline" onclick="applyAlertFilter('DOOR_OPEN', this)">Door Open</button>
-            <button class="btn btn-sm btn-outline" onclick="applyAlertFilter('LOW_BATTERY', this)">Low Battery</button>
-            <button class="btn btn-sm btn-outline" onclick="applyAlertFilter('DEVICE_OFFLINE', this)">Device Offline</button>
-        </div>
-        <div style="font-size:0.8rem; color:var(--text-secondary);">
-            Showing active and resolved hardware alerts
-        </div>
+<div class="filter-bar">
+    <div class="filter-group">
+        <span class="filter-label">Filter</span>
+        <button class="btn btn-sm btn-outline active" onclick="applyAlertFilter('ALL', this)">All</button>
+        <button class="btn btn-sm btn-outline" onclick="applyAlertFilter('HIGH_TEMP', this)">High temp</button>
+        <button class="btn btn-sm btn-outline" onclick="applyAlertFilter('LOW_TEMP', this)">Low temp</button>
+        <button class="btn btn-sm btn-outline" onclick="applyAlertFilter('DOOR_OPEN', this)">Lid open</button>
+        <button class="btn btn-sm btn-outline" onclick="applyAlertFilter('LOW_BATTERY', this)">Low battery</button>
+        <button class="btn btn-sm btn-outline" onclick="applyAlertFilter('DEVICE_OFFLINE', this)">Offline</button>
     </div>
+    <div class="filter-label">Newest first</div>
 </div>
 
-<!-- Alerts Table -->
 <div class="card">
     <div class="table-responsive">
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>Alert ID</th>
+                    <th>ID</th>
                     <th>Severity</th>
-                    <th>Alert Type</th>
-                    <th>Trigger Description</th>
-                    <th>Temp at Trigger</th>
-                    <th>Buzzer Sounded</th>
-                    <th>Timestamp</th>
+                    <th>Type</th>
+                    <th>Message</th>
+                    <th>Temp</th>
+                    <th>Buzzer</th>
+                    <th>Time</th>
                     <th>Action</th>
                 </tr>
             </thead>
             <tbody id="fullAlertsBody">
-                <!-- Dynamically loaded -->
+                <tr><td colspan="8" class="empty-state">Loading alerts…</td></tr>
             </tbody>
         </table>
     </div>
@@ -88,21 +72,14 @@
 
     async function loadFullAlerts() {
         try {
-            const res = await fetch('/api/telemetry/live');
+            const res = await fetch('/api/alerts?limit=100');
             const data = await res.json();
-            if (data.success && data.recent_alerts) {
-                rawAlerts = data.recent_alerts;
+            if (data.success && data.items) {
+                rawAlerts = data.items;
                 renderFilteredAlerts();
             }
         } catch (e) {
             console.error(e);
-        }
-    }
-
-    function onHardwareDataUpdated(data) {
-        if (data && data.recent_alerts) {
-            rawAlerts = data.recent_alerts;
-            renderFilteredAlerts();
         }
     }
 
@@ -123,7 +100,7 @@
         }
 
         if (filtered.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:2rem; color:#64748b;">No alerts matching the selected filter.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No alerts match this filter.</td></tr>`;
             return;
         }
 
@@ -134,23 +111,19 @@
 
             return `
                 <tr>
-                    <td><code>#ALT-${a.id}</code></td>
+                    <td><code>ALT-${a.id}</code></td>
                     <td><span class="badge-tag ${badgeClass}">${a.severity}</span></td>
                     <td><strong>${a.alert_type}</strong></td>
                     <td>${a.message}</td>
-                    <td>${a.temperature_at_trigger ? a.temperature_at_trigger + ' °C' : 'N/A'}</td>
+                    <td>${a.temperature_at_trigger ? a.temperature_at_trigger + ' °C' : '—'}</td>
+                    <td>${a.buzzer_triggered
+                        ? '<span class="badge-tag badge-danger">On</span>'
+                        : '<span class="badge-tag badge-disabled">Off</span>'}</td>
+                    <td><code>${a.rtc_timestamp || a.timestamp}</code></td>
                     <td>
-                        ${a.buzzer_triggered ? 
-                            '<span style="color:#ef4444; font-weight:700;"><i class="fa-solid fa-volume-high"></i> YES</span>' : 
-                            '<span style="color:#64748b;">No</span>'
-                        }
-                    </td>
-                    <td><small>${a.rtc_timestamp || a.timestamp}</small></td>
-                    <td>
-                        ${a.acknowledged ? 
-                            '<span class="badge-tag badge-success"><i class="fa-solid fa-check"></i> Acknowledged</span>' : 
-                            `<button class="btn btn-sm btn-outline" onclick="ackSingleAlert(${a.id})">Acknowledge</button>`
-                        }
+                        ${a.acknowledged
+                            ? '<span class="badge-tag badge-success"><i class="fa-solid fa-check"></i> Done</span>'
+                            : `<button class="btn btn-sm btn-outline" onclick="ackSingleAlert(${a.id})">Acknowledge</button>`}
                     </td>
                 </tr>
             `;
