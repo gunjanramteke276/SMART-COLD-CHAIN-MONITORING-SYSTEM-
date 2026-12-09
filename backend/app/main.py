@@ -12,6 +12,7 @@ from app.api.routes import (
     containers,
     health,
     inventory,
+    notifications,
     phcs,
     predictions,
     reports,
@@ -67,6 +68,7 @@ def create_app() -> FastAPI:
         predictions.router,
         alerts.router,
         reports.router,
+        notifications.router,
     ):
         app.include_router(router, prefix=settings.api_prefix)
 

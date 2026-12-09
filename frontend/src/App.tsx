@@ -11,6 +11,7 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { InventoryPage } from "./pages/InventoryPage";
 import { LiveMonitoringPage } from "./pages/LiveMonitoringPage";
 import { LoginPage } from "./pages/LoginPage";
+import { NotificationsPage } from "./pages/NotificationsPage";
 import { NurseEntriesPage } from "./pages/NurseEntriesPage";
 import { NurseRecordsPage } from "./pages/NurseRecordsPage";
 import { PhcsPage } from "./pages/PhcsPage";
@@ -39,6 +40,14 @@ export default function App() {
             element={
               <RequireAuth>
                 <AlertsPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/notifications"
+            element={
+              <RequireAuth>
+                <NotificationsPage />
               </RequireAuth>
             }
           />

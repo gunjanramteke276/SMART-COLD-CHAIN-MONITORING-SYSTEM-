@@ -205,6 +205,35 @@ export interface RiskAssessment {
   created_at: string;
 }
 
+export type NotificationKind =
+  | "ALERT_OPENED"
+  | "ALERT_REMINDER"
+  | "ALERT_ESCALATION"
+  | "DAILY_DIGEST";
+
+export interface AppNotification {
+  id: string;
+  user_id: string;
+  phc_id: string | null;
+  phc_code: string | null;
+  alert_id: string | null;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  is_read: boolean;
+  read_at: string | null;
+  created_at: string;
+}
+
+export interface NotificationDigest {
+  open_alerts: number;
+  critical_alerts: number;
+  high_risk_containers: number;
+  expiring_batches: number;
+  unread_notifications: number;
+  summary: string;
+}
+
 export interface User {
   id: string;
   employee_code: string;
@@ -574,6 +603,45 @@ export async function evaluateAlerts(phcId?: string): Promise<RiskAssessment[]> 
 export async function fetchRisk(phcId?: string): Promise<RiskAssessment[]> {
   const qs = phcId ? `?phc_id=${encodeURIComponent(phcId)}` : "";
   return apiRequest<RiskAssessment[]>(`/risk${qs}`);
+}
+
+export async function fetchNotifications(params?: {
+  unread_only?: boolean;
+  limit?: number;
+}): Promise<AppNotification[]> {
+  const sp = new URLSearchParams();
+  if (params?.unread_only) sp.set("unread_only", "true");
+  if (params?.limit) sp.set("limit", String(params.limit));
+  const qs = sp.toString() ? `?${sp.toString()}` : "";
+  return apiRequest<AppNotification[]>(`/notifications${qs}`);
+}
+
+export async function fetchUnreadCount(): Promise<number> {
+  const body = await apiRequest<{ count: number }>("/notifications/unread-count");
+  return body.count;
+}
+
+export async function markNotificationRead(notificationId: string): Promise<AppNotification> {
+  return apiRequest<AppNotification>(`/notifications/${encodeURIComponent(notificationId)}/read`, {
+    method: "POST",
+  });
+}
+
+export async function markAllNotificationsRead(): Promise<number> {
+  const body = await apiRequest<{ count: number }>("/notifications/read-all", { method: "POST" });
+  return body.count;
+}
+
+export async function fetchDigest(): Promise<NotificationDigest> {
+  return apiRequest<NotificationDigest>("/notifications/digest");
+}
+
+export async function sendDigest(): Promise<AppNotification> {
+  return apiRequest<AppNotification>("/notifications/digest", { method: "POST" });
+}
+
+export async function runEscalationCheck(): Promise<AppNotification[]> {
+  return apiRequest<AppNotification[]>("/notifications/escalate", { method: "POST" });
 }
 
 export interface ReportType {

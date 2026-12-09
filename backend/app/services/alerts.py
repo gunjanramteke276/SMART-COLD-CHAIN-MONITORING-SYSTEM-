@@ -26,6 +26,7 @@ from app.models.inventory import ApprovalStatus, ContainerVaccineRecord, Vaccine
 from app.models.sensor import SensorDevice, SensorReading
 from app.models.vaccine import VaccineMaster, VaccineStorageRequirement
 from app.services.access import assigned_phc_ids, user_has_phc
+from app.services.notifications import notify_alert_opened, run_escalation
 
 SENSOR_OFFLINE_AFTER = timedelta(minutes=30)
 
@@ -113,8 +114,11 @@ def _open_alert_types(db: Session, container_id: str) -> set[AlertType]:
     return set(rows)
 
 
-def _open_alert(db: Session, container_id: str, alert_type: AlertType) -> Alert:
-    """Open one alert with its fixed precautionary actions. Reuse an open alert."""
+def _open_alert(db: Session, container_id: str, alert_type: AlertType) -> tuple[Alert, bool]:
+    """Open one alert with its fixed precautionary actions. Reuse an open alert.
+
+    Returns the alert and a flag that is True only when the alert is new.
+    """
     existing = db.scalar(
         select(Alert).where(
             Alert.container_id == container_id,
@@ -123,7 +127,7 @@ def _open_alert(db: Session, container_id: str, alert_type: AlertType) -> Alert:
         )
     )
     if existing is not None:
-        return existing
+        return existing, False
 
     alert = Alert(
         phc_id=_container_phc_id(db, container_id),
@@ -138,7 +142,7 @@ def _open_alert(db: Session, container_id: str, alert_type: AlertType) -> Alert:
     db.flush()
     for code, instruction in ACTION_RULES[alert_type]:
         db.add(PrecautionaryAction(alert_id=alert.id, action_code=code, instruction=instruction))
-    return alert
+    return alert, True
 
 
 def _container_phc_id(db: Session, container_id: str) -> str:
@@ -157,9 +161,12 @@ def evaluate_reading(db: Session, reading: SensorReading) -> list[Alert]:
     normal_low, normal_high, warning_low, warning_high = _temperature_bands(db, container)
     temp = reading.temperature_c
     created: list[Alert] = []
+    new_alerts: list[Alert] = []
 
     if temp > normal_high:
-        alert = _open_alert(db, container.id, AlertType.TEMPERATURE_HIGH)
+        alert, is_new = _open_alert(db, container.id, AlertType.TEMPERATURE_HIGH)
+        if is_new:
+            new_alerts.append(alert)
         alert.severity = AlertSeverity.CRITICAL if temp > warning_high else AlertSeverity.WARNING
         alert.message = (
             f"Temperature {temp:.1f} °C is above the safe limit of {normal_high:.1f} °C "
@@ -168,7 +175,9 @@ def evaluate_reading(db: Session, reading: SensorReading) -> list[Alert]:
         alert.reading_id = reading.id
         created.append(alert)
     elif temp < normal_low:
-        alert = _open_alert(db, container.id, AlertType.TEMPERATURE_LOW)
+        alert, is_new = _open_alert(db, container.id, AlertType.TEMPERATURE_LOW)
+        if is_new:
+            new_alerts.append(alert)
         alert.severity = AlertSeverity.CRITICAL if temp < warning_low else AlertSeverity.WARNING
         alert.message = (
             f"Temperature {temp:.1f} °C is below the safe limit of {normal_low:.1f} °C "
@@ -178,19 +187,27 @@ def evaluate_reading(db: Session, reading: SensorReading) -> list[Alert]:
         created.append(alert)
 
     if reading.door_open:
-        alert = _open_alert(db, container.id, AlertType.DOOR_OPEN)
+        alert, is_new = _open_alert(db, container.id, AlertType.DOOR_OPEN)
+        if is_new:
+            new_alerts.append(alert)
         alert.message = f"The door of {container.container_code} is open."
         alert.reading_id = reading.id
         created.append(alert)
 
     if not reading.power_on:
-        alert = _open_alert(db, container.id, AlertType.POWER_LOSS)
+        alert, is_new = _open_alert(db, container.id, AlertType.POWER_LOSS)
+        if is_new:
+            new_alerts.append(alert)
         alert.severity = AlertSeverity.CRITICAL
         alert.message = f"The power supply of {container.container_code} is off."
         alert.reading_id = reading.id
         created.append(alert)
 
     db.commit()
+    for alert in new_alerts:
+        notify_alert_opened(db, alert)
+    if new_alerts:
+        run_escalation(db, phc_ids=[reading.phc_id])
     return created
 
 
@@ -298,12 +315,17 @@ def run_evaluation_for_user(
     """Check offline sensors and write one risk assessment per container."""
     now = utcnow()
     created: list[RiskAssessment] = []
+    new_alerts: list[Alert] = []
+    scope_phcs: set[str] = set()
 
     for container in _scope_containers(db, user_id, phc_id):
+        scope_phcs.add(container.phc_id)
         device = db.scalar(select(SensorDevice).where(SensorDevice.container_id == container.id))
         if device is not None and device.last_seen_at is not None:
             if now - ensure_utc(device.last_seen_at) > SENSOR_OFFLINE_AFTER:
-                alert = _open_alert(db, container.id, AlertType.SENSOR_OFFLINE)
+                alert, is_new = _open_alert(db, container.id, AlertType.SENSOR_OFFLINE)
+                if is_new:
+                    new_alerts.append(alert)
                 alert.message = (
                     f"Sensor {device.device_code} on {container.container_code} has not sent data "
                     f"for more than 30 minutes."
@@ -321,6 +343,9 @@ def run_evaluation_for_user(
         created.append(assessment)
 
     db.commit()
+    for alert in new_alerts:
+        notify_alert_opened(db, alert)
+    run_escalation(db, phc_ids=sorted(scope_phcs))
     for item in created:
         db.refresh(item)
     return created

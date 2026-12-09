@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.models.alert import AlertSeverity, AlertStatus, AlertType, RiskLevel
 from app.models.container import ContainerStatus, ContainerType
 from app.models.inventory import ApprovalStatus
+from app.models.notification import NotificationKind
 from app.models.sensor import SensorSourceType
 
 
@@ -336,6 +337,33 @@ class RiskAssessmentOut(BaseModel):
     level: RiskLevel
     reasons: list[str] = Field(default_factory=list)
     created_at: datetime
+
+
+class NotificationOut(BaseModel):
+    id: str
+    user_id: str
+    phc_id: str | None = None
+    phc_code: str | None = None
+    alert_id: str | None = None
+    kind: NotificationKind
+    title: str
+    body: str
+    is_read: bool
+    read_at: datetime | None = None
+    created_at: datetime
+
+
+class UnreadCountOut(BaseModel):
+    count: int
+
+
+class NotificationDigestOut(BaseModel):
+    open_alerts: int
+    critical_alerts: int
+    high_risk_containers: int
+    expiring_batches: int
+    unread_notifications: int
+    summary: str
 
 
 class ReportTypeOut(BaseModel):

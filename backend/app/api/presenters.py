@@ -7,6 +7,7 @@ from app.models.audit import AuditLog
 from app.models.container import Container
 from app.models.inventory import ContainerVaccineRecord
 from app.models.phc import PHC
+from app.models.notification import Notification
 from app.models.prediction import MLPrediction
 from app.models.sensor import SensorDevice, SensorReading
 from app.models.user import User
@@ -20,6 +21,7 @@ from app.schemas.core import (
     ContainerOut,
     InventoryRecordOut,
     MLPredictionOut,
+    NotificationOut,
     PrecautionaryActionOut,
     RiskAssessmentOut,
     SensorDeviceOut,
@@ -238,6 +240,22 @@ def to_risk_out(assessment: RiskAssessment) -> RiskAssessmentOut:
         level=assessment.level,
         reasons=reasons,
         created_at=assessment.created_at,
+    )
+
+
+def to_notification_out(notification: Notification) -> NotificationOut:
+    return NotificationOut(
+        id=notification.id,
+        user_id=notification.user_id,
+        phc_id=notification.phc_id,
+        phc_code=notification.phc.code if notification.phc else None,
+        alert_id=notification.alert_id,
+        kind=notification.kind,
+        title=notification.title,
+        body=notification.body,
+        is_read=notification.is_read,
+        read_at=notification.read_at,
+        created_at=notification.created_at,
     )
 
 

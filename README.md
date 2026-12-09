@@ -19,7 +19,7 @@ record of vaccine stock.
 | 6 | AI/ML prediction engine | Completed |
 | 7 | Alerts, risk and precautionary actions | Completed |
 | 8 | Reports and exports | Completed |
-| 9 | (later phase) | Not started |
+| 9 | Notifications and escalation | Completed |
 | 10 | (later phase) | Not started |
 | 11 | ESP32 hardware | Not started |
 
@@ -85,6 +85,37 @@ are UTC. A PHC outside your assignments is refused with `403`.
 - `GET /api/reports/{report_key}/export?format=csv|pdf` (file download)
 
 Open `http://127.0.0.1:5173/reports` to see the page.
+
+---
+
+## Phase 9: Notifications and escalation
+
+Every message is in-app. No email or SMS account is needed. All text comes from
+fixed templates in `backend/app/services/notifications.py`.
+
+| Rule | Who gets the message | When |
+| :--- | :--- | :--- |
+| `ALERT_OPENED` | Nurses of the PHC | A new alert opens |
+| `ALERT_REMINDER` | Nurses of the PHC | The alert is still open after 30 minutes |
+| `ALERT_ESCALATION` | Medical Officers of the PHC | The alert is still open after 60 minutes |
+| `DAILY_DIGEST` | The user who asks for it | On demand, one per user per day |
+
+The escalation check runs after each new alert and after each alert evaluation.
+A Medical Officer can also run it by hand. A message is never repeated: each one
+has a dedupe key, and the database rejects a second copy.
+
+The digest counts open alerts, critical alerts, high-risk containers and batches
+that expire within 30 days, for the PHCs of the user.
+
+### Phase 9 API
+
+- `GET /api/notifications` (filters: `unread_only`, `limit`)
+- `GET /api/notifications/unread-count`, `POST /api/notifications/read-all`
+- `POST /api/notifications/{id}/read`
+- `GET /api/notifications/digest`, `POST /api/notifications/digest`
+- `POST /api/notifications/escalate` (Medical Officer only)
+
+Open `http://127.0.0.1:5173/notifications` to see the page. Both roles can use it.
 
 ---
 

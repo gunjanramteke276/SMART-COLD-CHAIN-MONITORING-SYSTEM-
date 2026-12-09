@@ -29,6 +29,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               <NavLink to="/alerts" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
                 Alerts
               </NavLink>
+              <NavLink to="/notifications" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
+                Notifications
+              </NavLink>
               <NavLink to="/nurse/add-vaccine" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
                 Add Vaccine
               </NavLink>
@@ -52,6 +55,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               </NavLink>
               <NavLink to="/alerts" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
                 Alerts &amp; Risk
+              </NavLink>
+              <NavLink to="/notifications" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
+                Notifications
               </NavLink>
               <NavLink
                 to="/analytics/temperature"

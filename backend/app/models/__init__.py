@@ -12,6 +12,7 @@ from app.models.alert import (
 from app.models.audit import AuditLog
 from app.models.container import Container, ContainerStatus, ContainerType
 from app.models.inventory import ApprovalStatus, ContainerVaccineRecord, VaccineBatch
+from app.models.notification import Notification, NotificationKind
 from app.models.phc import PHC
 from app.models.prediction import MLPrediction
 from app.models.sensor import SensorDevice, SensorReading, SensorSourceType
@@ -31,6 +32,8 @@ __all__ = [
     "ContainerType",
     "ContainerVaccineRecord",
     "MLPrediction",
+    "Notification",
+    "NotificationKind",
     "PHC",
     "PrecautionaryAction",
     "RefreshToken",
