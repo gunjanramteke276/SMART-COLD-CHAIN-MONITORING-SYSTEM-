@@ -38,6 +38,11 @@ class SensorDevice(Base):
     )
     is_online: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Device key: only the SHA-256 digest is stored. The prefix helps the lookup.
+    api_key_hash: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    api_key_prefix: Mapped[str | None] = mapped_column(String(16), nullable=True, index=True)
+    api_key_created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    firmware_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
@@ -65,6 +70,7 @@ class SensorReading(Base):
     door_open: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     power_on: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     is_simulated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, index=True)
+    battery_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, index=True)
 
     device: Mapped[SensorDevice] = relationship(lazy="joined")

@@ -21,7 +21,7 @@ record of vaccine stock.
 | 8 | Reports and exports | Completed |
 | 9 | Notifications and escalation | Completed |
 | 10 | Users and access management | Completed |
-| 11 | ESP32 hardware | Not started |
+| 11 | ESP32 hardware | Completed |
 
 ---
 
@@ -145,6 +145,33 @@ The employee code and the role cannot change after creation.
 - `POST /api/users/{id}/reset-password`
 
 Open `http://127.0.0.1:5173/users` to see the page. Medical Officer only.
+
+---
+
+## Phase 11: ESP32 hardware
+
+An ESP32 board cannot sign in like a person. It sends a device key in the
+`X-Device-Key` header. The database keeps only a SHA-256 digest of that key.
+The plain key is shown one time, when the Medical Officer makes it.
+
+| Rule | Result |
+| :--- | :--- |
+| No key, wrong key or revoked key | `401 DEVICE_KEY_INVALID` |
+| Nurse asks for a device key | `403 FORBIDDEN` |
+| Revoke a device with no key | `409 NO_DEVICE_KEY` |
+| Device quiet for more than 30 minutes | `is_online` becomes false |
+
+A device reading goes through the same alert rules as a web reading. It is
+stored with `is_simulated=false`. The server sets the reading time.
+
+### Phase 11 API
+- `POST /api/device/readings` (header `X-Device-Key`)
+- `POST /api/device/heartbeat` (header `X-Device-Key`)
+- `POST /api/sensors/devices/{id}/key` (Medical Officer, returns the key once)
+- `DELETE /api/sensors/devices/{id}/key` (Medical Officer, revokes the key)
+
+Open `http://127.0.0.1:5173/devices` to see the page. Medical Officer only.
+The firmware, the wiring table and a `curl` test are in `firmware/`.
 
 ---
 

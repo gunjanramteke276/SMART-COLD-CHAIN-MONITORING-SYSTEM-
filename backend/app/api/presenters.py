@@ -172,6 +172,9 @@ def to_sensor_device_out(device: SensorDevice) -> SensorDeviceOut:
         source_type=device.source_type,
         is_online=device.is_online,
         last_seen_at=device.last_seen_at,
+        has_api_key=device.api_key_hash is not None,
+        api_key_issued_at=device.api_key_created_at,
+        firmware_version=device.firmware_version,
     )
 
 
@@ -186,6 +189,7 @@ def to_sensor_reading_out(reading: SensorReading) -> SensorReadingOut:
         door_open=reading.door_open,
         power_on=reading.power_on,
         is_simulated=reading.is_simulated,
+        battery_pct=reading.battery_pct,
         recorded_at=reading.recorded_at,
     )
 

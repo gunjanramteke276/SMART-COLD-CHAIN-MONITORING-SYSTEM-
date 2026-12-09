@@ -14,6 +14,7 @@ from app.models.sensor import SensorDevice, SensorReading, SensorSourceType
 from app.schemas.core import SensorDeviceCreateRequest, SensorReadingCreateRequest
 from app.services.access import assigned_phc_ids, user_has_phc
 from app.services.alerts import evaluate_reading
+from app.services.devices import mark_stale_devices_offline
 
 
 def list_sensor_devices_for_user(db: Session, user_id: str, *, phc_id: str | None = None) -> list[SensorDevice]:
@@ -105,6 +106,7 @@ def _storage_status(container_type: ContainerType, temp_c: float | None, is_onli
 
 
 def get_live_status_for_user(db: Session, user_id: str, *, phc_id: str | None = None) -> list[dict]:
+    mark_stale_devices_offline(db)
     allowed = assigned_phc_ids(db, user_id)
     if not allowed:
         return []

@@ -198,6 +198,41 @@ class SensorDeviceOut(BaseModel):
     source_type: SensorSourceType
     is_online: bool
     last_seen_at: datetime | None = None
+    has_api_key: bool = False
+    api_key_issued_at: datetime | None = None
+    firmware_version: str | None = None
+
+
+class DeviceKeyOut(BaseModel):
+    device_id: str
+    device_code: str
+    api_key: str
+    note: str
+
+
+class DeviceReadingRequest(BaseModel):
+    """One reading sent by the ESP32. The server sets the time."""
+
+    temperature_c: float = Field(ge=-90.0, le=60.0)
+    humidity_pct: float = Field(ge=0.0, le=100.0)
+    door_open: bool = False
+    power_on: bool = True
+    battery_pct: float | None = Field(default=None, ge=0.0, le=100.0)
+    firmware_version: str | None = Field(default=None, max_length=32)
+
+
+class DeviceHeartbeatRequest(BaseModel):
+    firmware_version: str | None = Field(default=None, max_length=32)
+    battery_pct: float | None = Field(default=None, ge=0.0, le=100.0)
+
+
+class DeviceAckOut(BaseModel):
+    ok: bool = True
+    device_code: str
+    reading_id: str | None = None
+    recorded_at: datetime | None = None
+    alerts_matched: int = 0
+    server_time: datetime
 
 
 class SensorReadingCreateRequest(BaseModel):
@@ -219,6 +254,7 @@ class SensorReadingOut(BaseModel):
     door_open: bool
     power_on: bool
     is_simulated: bool
+    battery_pct: float | None = None
     recorded_at: datetime
 
 

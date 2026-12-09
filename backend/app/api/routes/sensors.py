@@ -8,12 +8,14 @@ from app.api.presenters import to_sensor_device_out, to_sensor_reading_out
 from app.db.session import get_db
 from app.models.user import Role, User
 from app.schemas.core import (
+    DeviceKeyOut,
     LiveContainerStatusOut,
     SensorDeviceCreateRequest,
     SensorDeviceOut,
     SensorReadingCreateRequest,
     SensorReadingOut,
 )
+from app.services.devices import issue_device_key, revoke_device_key
 from app.services.sensors import (
     create_sensor_device,
     generate_simulated_readings,
@@ -42,6 +44,30 @@ def add_device(
     db: Session = Depends(get_db),
 ) -> SensorDeviceOut:
     return to_sensor_device_out(create_sensor_device(db, officer.id, payload))
+
+
+@router.post("/devices/{device_id}/key", response_model=DeviceKeyOut, status_code=status.HTTP_201_CREATED)
+def create_device_key(
+    device_id: str,
+    officer: User = Depends(require_roles(Role.MEDICAL_OFFICER)),
+    db: Session = Depends(get_db),
+) -> DeviceKeyOut:
+    device, raw_key = issue_device_key(db, officer.id, device_id)
+    return DeviceKeyOut(
+        device_id=device.id,
+        device_code=device.device_code,
+        api_key=raw_key,
+        note="Copy this key now. It is shown one time only.",
+    )
+
+
+@router.delete("/devices/{device_id}/key", response_model=SensorDeviceOut)
+def delete_device_key(
+    device_id: str,
+    officer: User = Depends(require_roles(Role.MEDICAL_OFFICER)),
+    db: Session = Depends(get_db),
+) -> SensorDeviceOut:
+    return to_sensor_device_out(revoke_device_key(db, officer.id, device_id))
 
 
 @router.get("/live", response_model=list[LiveContainerStatusOut])

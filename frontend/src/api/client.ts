@@ -117,6 +117,29 @@ export interface LiveContainerStatus {
   storage_status: "NORMAL" | "WARNING" | "CRITICAL" | "OFFLINE";
 }
 
+export interface SensorDevice {
+  id: string;
+  phc_id: string;
+  phc_code: string;
+  container_id: string;
+  container_code: string;
+  container_name: string;
+  device_code: string;
+  source_type: SensorSourceType;
+  is_online: boolean;
+  last_seen_at: string | null;
+  has_api_key: boolean;
+  api_key_issued_at: string | null;
+  firmware_version: string | null;
+}
+
+export interface DeviceKey {
+  device_id: string;
+  device_code: string;
+  api_key: string;
+  note: string;
+}
+
 export interface SensorReading {
   id: string;
   device_id: string;
@@ -566,6 +589,23 @@ export async function updateContainerStatus(
   return apiRequest<Container>(`/containers/${encodeURIComponent(containerId)}`, {
     method: "PATCH",
     body: JSON.stringify({ status }),
+  });
+}
+
+export async function fetchSensorDevices(phcId?: string): Promise<SensorDevice[]> {
+  const qs = phcId ? `?phc_id=${encodeURIComponent(phcId)}` : "";
+  return apiRequest<SensorDevice[]>(`/sensors/devices${qs}`);
+}
+
+export async function issueDeviceKey(deviceId: string): Promise<DeviceKey> {
+  return apiRequest<DeviceKey>(`/sensors/devices/${encodeURIComponent(deviceId)}/key`, {
+    method: "POST",
+  });
+}
+
+export async function revokeDeviceKey(deviceId: string): Promise<SensorDevice> {
+  return apiRequest<SensorDevice>(`/sensors/devices/${encodeURIComponent(deviceId)}/key`, {
+    method: "DELETE",
   });
 }
 

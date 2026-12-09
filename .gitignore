@@ -15,3 +15,6 @@ backend/dev_smoke.db
 frontend/node_modules/
 frontend/dist/
 *.sqlite3
+
+# ESP32 firmware secrets
+firmware/esp32_cold_chain/config.h
