@@ -9,7 +9,7 @@ from services.audit_service import AuditService
 
 
 class AlertService:
-    VALID_ALERT_TYPES = {"HIGH_TEMP", "LOW_TEMP", "DOOR_OPEN"}
+    VALID_ALERT_TYPES = {"HIGH_TEMP", "LOW_TEMP", "DOOR_OPEN", "LOW_BATTERY", "DEVICE_OFFLINE"}
     VALID_SEVERITIES = {"Critical", "Warning", "Info"}
 
     @staticmethod
@@ -65,6 +65,28 @@ class AlertService:
         if commit:
             db.session.commit()
         return alert
+
+    @staticmethod
+    def evaluate_device_offline(device: Device, timeout_seconds: int = 20, cooldown_seconds: int = 300):
+        """Raise a cooldown limited alert when an active device stops reporting."""
+        if not device or not device.is_active:
+            return None
+        now = current_ts()
+        last_seen = device.last_heartbeat_at
+        if last_seen is None:
+            from services.telemetry_service import TelemetryService
+            latest = TelemetryService.get_latest_reading(device_id=device.id)
+            if latest and (now - latest.recorded_at).total_seconds() >= max(60, timeout_seconds * 3):
+                last_seen = latest.recorded_at
+        if last_seen is None or (now - last_seen).total_seconds() < timeout_seconds:
+            return None
+        stamp = last_seen.strftime("%Y-%m-%d %H:%M:%S")
+        return AlertService.create_alert(
+            device_id=device.id, refrigerator_id=device.refrigerator_id,
+            alert_type="DEVICE_OFFLINE", severity="Critical",
+            message=f"Device Offline Alert: {device.device_uid} has not reported since {stamp}.",
+            buzzer_triggered=False, cooldown_seconds=cooldown_seconds,
+        )
 
     @staticmethod
     def list_alerts(

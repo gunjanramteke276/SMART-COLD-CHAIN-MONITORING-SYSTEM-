@@ -419,6 +419,15 @@ class TelemetryService:
                 commit=False,
             )
 
+        if parsed_battery is not None and parsed_battery < 3.65:
+            AlertService.create_alert(
+                device_id=device.id, refrigerator_id=refrigerator.id,
+                alert_type="LOW_BATTERY", severity="Warning",
+                message=f"Low Battery Alert: device battery is {parsed_battery}V.",
+                temperature_at_trigger=temp, buzzer_triggered=False,
+                rtc_timestamp=rtc_str, cooldown_seconds=300, commit=False,
+            )
+
         if data_source == "ESP32_HARDWARE":
             device.last_heartbeat_at = now
             TelemetryService.set_hardware_config(
@@ -435,6 +444,9 @@ class TelemetryService:
     @staticmethod
     def get_live_dashboard_payload(device_id: int | None = None) -> dict:
         device = db.session.get(Device, device_id) if device_id else TelemetryService.get_default_device()
+        AlertService.evaluate_device_offline(
+            device, timeout_seconds=current_app.config.get("ESP32_HEARTBEAT_TIMEOUT_SEC", 20)
+        )
         latest = (
             Telemetry.query.filter_by(device_id=device.id).order_by(Telemetry.id.desc()).first()
         )
