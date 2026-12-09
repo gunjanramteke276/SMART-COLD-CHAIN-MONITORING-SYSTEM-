@@ -31,7 +31,7 @@
 
         <div style="background:var(--ice-blue-50); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--ice-blue-100);">
             <div style="font-size: 0.75rem; text-transform:uppercase; color:var(--text-secondary); font-weight:600;">Active Ingestion Mode</div>
-            <div style="font-size: 1.15rem; font-weight:700; color:var(--navy-900); margin-top:0.25rem;" id="dataModeText">Simulated Sensors</div>
+            <div style="font-size: 1.15rem; font-weight:700; color:var(--navy-900); margin-top:0.25rem;" id="dataModeText">Simulation Mode</div>
             <div style="font-size: 0.75rem; color:#64748b;">Auto-switches to Live upon ESP32 POST</div>
         </div>
 
@@ -174,12 +174,12 @@ http.end();
         if (hw.esp32_connected) {
             connBadge.textContent = "CONNECTED (LIVE)";
             connBadge.className = "badge-tag badge-success";
-            dataModeText.textContent = "LIVE ESP32 HARDWARE";
+            dataModeText.textContent = "LIVE TELEMETRY";
             dataModeText.style.color = "#10b981";
         } else {
-            connBadge.textContent = "SIMULATION FALLBACK";
+            connBadge.textContent = "SIMULATION MODE";
             connBadge.className = "badge-tag badge-warning";
-            dataModeText.textContent = "SIMULATED SENSORS";
+            dataModeText.textContent = "STANDBY / SIMULATED";
             dataModeText.style.color = "#f59e0b";
         }
 

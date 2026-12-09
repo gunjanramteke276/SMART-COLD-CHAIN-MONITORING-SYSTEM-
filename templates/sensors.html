@@ -5,8 +5,8 @@
 {% block content %}
 <div class="page-header">
     <div class="page-title">
-        <h1>Hardware Sensor Monitoring &amp; Calibration</h1>
-        <p>Direct inspection of all connected sensory modules: DS18B20, AHT20, BMP280, DS3231 RTC, and Door Sensor.</p>
+        <h1>Environmental Monitoring &amp; Diagnostics</h1>
+        <p>Real-time diagnostics for chamber temperature, relative humidity, barometric pressure, clock sync, and door state.</p>
     </div>
     <div class="page-actions">
         <button class="btn btn-primary" onclick="fetchHardwareTelemetry()">
@@ -17,89 +17,84 @@
 
 <!-- Detailed Hardware Sensor Cards Grid -->
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem;">
-    <!-- 1. DS18B20 Temperature -->
     <div class="card">
         <div class="card-title">
-            <span><i class="fa-solid fa-temperature-half"></i> Temperature Sensor</span>
-            <span class="badge-tag badge-info">1-Wire Bus</span>
+            <span><i class="fa-solid fa-temperature-half"></i> Chamber Temperature</span>
+            <span class="badge-tag badge-info">Primary Probe</span>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:baseline; margin: 0.5rem 0;">
             <div style="font-size: 2rem; font-weight: 700; font-family: 'JetBrains Mono', monospace;" id="sensorTemp">-- °C</div>
             <span class="badge-tag badge-success" id="sensorTempBadge">Safe</span>
         </div>
         <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5; border-top: 1px solid var(--border-light); padding-top: 0.5rem;">
-            <div><strong>Component:</strong> DS18B20 Digital Thermometer</div>
+            <div><strong>Module:</strong> Internal Thermal Probe</div>
             <div><strong>Target Range:</strong> 2.0°C to 8.0°C</div>
             <div><strong>Precision:</strong> ±0.5°C accuracy (-10°C to +85°C)</div>
         </div>
     </div>
 
-    <!-- 2. AHT20 Humidity -->
     <div class="card">
         <div class="card-title">
-            <span><i class="fa-solid fa-droplet"></i> Humidity Sensor</span>
-            <span class="badge-tag badge-info">I2C (0x38)</span>
+            <span><i class="fa-solid fa-droplet"></i> Relative Humidity</span>
+            <span class="badge-tag badge-info">Chamber Air</span>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:baseline; margin: 0.5rem 0;">
             <div style="font-size: 2rem; font-weight: 700; font-family: 'JetBrains Mono', monospace;" id="sensorHumidity">-- %</div>
             <span class="badge-tag badge-info">RH Nominal</span>
         </div>
         <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5; border-top: 1px solid var(--border-light); padding-top: 0.5rem;">
-            <div><strong>Component:</strong> AHT20 Digital Humidity Sensor</div>
+            <div><strong>Module:</strong> Digital Humidity Probe</div>
             <div><strong>Range:</strong> 0% to 100% RH</div>
             <div><strong>Typical Accuracy:</strong> ±2% RH</div>
         </div>
     </div>
 
-    <!-- 3. BMP280 Pressure (Optional) -->
     <div class="card">
         <div class="card-title">
-            <span><i class="fa-solid fa-gauge"></i> Pressure Sensor (Optional)</span>
-            <span class="badge-tag badge-info">I2C (0x76/0x77)</span>
+            <span><i class="fa-solid fa-gauge"></i> Barometric Pressure (Optional)</span>
+            <span class="badge-tag badge-info">Ambient</span>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:baseline; margin: 0.5rem 0;">
             <div style="font-size: 2rem; font-weight: 700; font-family: 'JetBrains Mono', monospace;" id="sensorPressure">-- hPa</div>
             <span class="badge-tag badge-success" id="sensorPressureBadge">Enabled</span>
         </div>
         <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5; border-top: 1px solid var(--border-light); padding-top: 0.5rem; margin-bottom: 0.75rem;">
-            <div><strong>Component:</strong> BMP280 Barometric Pressure</div>
+            <div><strong>Module:</strong> Atmospheric Pressure Monitor</div>
             <div><strong>Range:</strong> 300 to 1100 hPa</div>
         </div>
         <div style="display:flex; gap:0.5rem;">
-            <button class="btn btn-sm btn-outline" id="btnDisableBmp280" onclick="toggleBmp280(false)">Disable Sensor</button>
-            <button class="btn btn-sm btn-primary" id="btnEnableBmp280" onclick="toggleBmp280(true)">Enable Sensor</button>
+            <button class="btn btn-sm btn-outline" id="btnDisableBmp280" onclick="toggleBmp280(false)">Disable</button>
+            <button class="btn btn-sm btn-primary" id="btnEnableBmp280" onclick="toggleBmp280(true)">Enable</button>
         </div>
     </div>
 
-    <!-- 4. DS3231 RTC -->
     <div class="card">
         <div class="card-title">
-            <span><i class="fa-solid fa-clock"></i> Real-Time Clock</span>
-            <span class="badge-tag badge-info">I2C (0x68)</span>
+            <span><i class="fa-solid fa-clock"></i> Synchronized Clock</span>
+            <span class="badge-tag badge-info">Timekeeper</span>
         </div>
         <div style="margin: 0.5rem 0;">
             <div style="font-size: 1.4rem; font-weight: 700; font-family: 'JetBrains Mono', monospace;" id="sensorRtc">--</div>
         </div>
         <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5; border-top: 1px solid var(--border-light); padding-top: 0.5rem;">
-            <div><strong>Component:</strong> DS3231 High-Precision RTC</div>
-            <div><strong>Feature:</strong> Battery-backed timekeeper (CR2032)</div>
+            <div><strong>Module:</strong> High-Precision System Clock</div>
+            <div><strong>Backup:</strong> Battery-backed timekeeping</div>
             <div><strong>Drift:</strong> &lt; 2 minutes per year accuracy</div>
         </div>
     </div>
 
-    <!-- 5. Door Sensor -->
     <div class="card">
         <div class="card-title">
-            <span><i class="fa-solid fa-door-closed"></i> Door / Lid Sensor</span>
-            <span class="badge-tag badge-info">GPIO Interrupt</span>
+            <span><i class="fa-solid fa-door-closed"></i> Door / Lid Monitor</span>
+            <span class="badge-tag badge-info">Access State</span>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:baseline; margin: 0.5rem 0;">
             <div style="font-size: 2rem; font-weight: 700; font-family: 'JetBrains Mono', monospace;" id="sensorDoor">Closed</div>
             <span class="badge-tag badge-success" id="sensorDoorBadge">Secure</span>
         </div>
         <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5; border-top: 1px solid var(--border-light); padding-top: 0.5rem;">
-            <div><strong>Component:</strong> Magnetic Reed Switch / Hall Sensor</div>
-            <div><strong>Behavior:</strong> Triggers immediate buzzer on lid opening</div>
+            <div><strong>Module:</strong> Magnetic Door Switch</div>
+            <div><strong>Behavior:</strong> Triggers audible alarm on lid opening</div>
         </div>
     </div>
 
@@ -130,12 +125,12 @@
             <thead>
                 <tr>
                     <th>Log ID</th>
-                    <th>RTC Date &amp; Time (DS3231)</th>
-                    <th>Temperature (DS18B20)</th>
-                    <th>Humidity (AHT20)</th>
-                    <th>Pressure (BMP280)</th>
-                    <th>Door Sensor</th>
-                    <th>Buzzer</th>
+                    <th>Timestamp</th>
+                    <th>Temperature</th>
+                    <th>Humidity</th>
+                    <th>Pressure</th>
+                    <th>Door State</th>
+                    <th>Alarm</th>
                     <th>Data Source</th>
                 </tr>
             </thead>

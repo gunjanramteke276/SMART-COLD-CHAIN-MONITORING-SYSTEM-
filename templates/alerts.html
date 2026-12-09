@@ -5,8 +5,8 @@
 {% block content %}
 <div class="page-header">
     <div class="page-title">
-        <h1>Hardware Alerts &amp; Buzzer Event Log</h1>
-        <p>Notifications triggered by DS18B20 temperature thresholds (&gt;8°C, &lt;2°C) and door switch state.</p>
+        <h1>Cold Chain Alerts &amp; Alarm Log</h1>
+        <p>Notifications triggered by temperature thresholds (&gt;8°C, &lt;2°C) and door open events.</p>
     </div>
     <div class="page-actions">
         <button class="btn btn-outline" onclick="clearAllAlerts()">
@@ -65,7 +65,7 @@
                     <th>Trigger Description</th>
                     <th>Temp at Trigger</th>
                     <th>Buzzer Sounded</th>
-                    <th>RTC Timestamp (DS3231)</th>
+                    <th>Timestamp</th>
                     <th>Action</th>
                 </tr>
             </thead>

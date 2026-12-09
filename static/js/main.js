@@ -134,10 +134,10 @@ function updateHardwareUI(data) {
     if (buzzerPill && buzzerText) {
         if (latest.buzzer_active === 1) {
             buzzerPill.classList.add("active");
-            buzzerPill.innerHTML = '<i class="fa-solid fa-volume-high fa-beat"></i> <span>Buzzer: ALARM ACTIVE</span>';
+            buzzerPill.innerHTML = '<i class="fa-solid fa-volume-high fa-beat"></i> <span>Alarm: ACTIVE</span>';
         } else {
             buzzerPill.classList.remove("active");
-            buzzerPill.innerHTML = '<i class="fa-solid fa-volume-xmark"></i> <span>Buzzer: Quiet</span>';
+            buzzerPill.innerHTML = '<i class="fa-solid fa-volume-xmark"></i> <span>Alarm: Quiet</span>';
         }
     }
 
@@ -149,26 +149,26 @@ function updateHardwareUI(data) {
 
     if (hwStatus.esp32_connected) {
         if (sourceDot) sourceDot.classList.add("live");
-        if (sourceLabel) sourceLabel.textContent = "ESP32 LIVE HARDWARE";
+        if (sourceLabel) sourceLabel.textContent = "LIVE TELEMETRY";
         if (banner) {
             banner.classList.add("live-mode");
-            bannerText.innerHTML = "<strong>Status:</strong> Receiving live hardware telemetry stream from connected ESP32.";
+            bannerText.innerHTML = "<strong>Status:</strong> Receiving live telemetry stream from connected cold chain unit.";
         }
     } else {
         if (sourceDot) sourceDot.classList.remove("live");
-        if (sourceLabel) sourceLabel.textContent = "SIMULATED SENSORS";
+        if (sourceLabel) sourceLabel.textContent = "STANDBY MODE";
         if (banner) {
             banner.classList.remove("live-mode");
-            bannerText.innerHTML = "<strong>Notice:</strong> Displaying simulated sensor readings. Connect ESP32 to <code>/api/esp32/telemetry</code> for live physical hardware data.";
+            bannerText.innerHTML = "<strong>Notice:</strong> Operating in simulation mode. Connect a field telemetry unit to <code>/api/esp32/telemetry</code> for live readings.";
         }
     }
 
     setText("dashboardDeviceState", hwStatus.esp32_connected ? "Connected" : "Simulated");
-    setText("dashboardSourceBadge", hwStatus.esp32_connected ? "Live hardware" : "Fallback data");
-    setText("dashboardDeviceId", hwStatus.device_uid || "ESP32 device");
-    setText("deviceStatusTitle", hwStatus.esp32_connected ? "ESP32 hardware" : "Sensor simulator");
+    setText("dashboardSourceBadge", hwStatus.esp32_connected ? "Live unit" : "Simulation");
+    setText("dashboardDeviceId", hwStatus.device_uid || "Telemetry Unit");
+    setText("deviceStatusTitle", hwStatus.esp32_connected ? "Cold chain unit" : "Telemetry gateway");
     setText("deviceStatusSubtitle", hwStatus.esp32_connected ? "Live telemetry received" : "Using simulated readings");
-    setText("deviceConnectionValue", hwStatus.esp32_connected ? "Online" : "Simulated");
+    setText("deviceConnectionValue", hwStatus.esp32_connected ? "Online" : "Standby");
     setText("pressureStatusValue", hwStatus.bmp280_enabled ? "Enabled" : "Disabled");
     const liveDot = document.getElementById("deviceLiveDot");
     if (liveDot) liveDot.classList.toggle("offline", !hwStatus.esp32_connected);
@@ -294,7 +294,7 @@ function renderSimpleTempChart(history) {
             labels: labels,
             datasets: [
                 {
-                    label: 'DS18B20 Temperature (°C)',
+                    label: 'Chamber Temperature (°C)',
                     data: temps,
                     borderColor: '#00a389',
                     backgroundColor: 'rgba(0, 163, 137, 0.08)',

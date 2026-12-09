@@ -24,7 +24,7 @@
     <article class="summary-card summary-humidity">
         <div class="summary-top"><span>Relative humidity</span><span class="summary-icon"><i class="fa-solid fa-droplet"></i></span></div>
         <div class="summary-value" id="kpiHumidity">-- <small>%</small></div>
-        <div class="summary-bottom"><span>AHT20 sensor</span><span id="humidityUpdated">Latest reading</span></div>
+        <div class="summary-bottom"><span>Storage chamber</span><span id="humidityUpdated">Latest reading</span></div>
     </article>
     <article class="summary-card summary-device">
         <div class="summary-top"><span>Device connection</span><span class="summary-icon"><i class="fa-solid fa-tower-broadcast"></i></span></div>
@@ -118,14 +118,14 @@
             <ul class="risk-warnings-list" id="vaccineRiskList"><li class="risk-warning-ok">No vaccine batch assessment available.</li></ul>
         </article>
         <article class="card dashboard-panel device-panel">
-            <div class="panel-heading"><div><span class="section-kicker">HARDWARE</span><h2>Device status</h2></div><a href="{{ url_for('views.device_status') }}" class="icon-link" aria-label="Device details"><i class="fa-solid fa-arrow-up-right-from-square"></i></a></div>
-            <div class="device-hero"><span class="device-illustration"><i class="fa-solid fa-snowflake"></i></span><div><strong id="deviceStatusTitle">Sensor simulator</strong><span id="deviceStatusSubtitle">Awaiting telemetry</span></div><span class="device-live-dot" id="deviceLiveDot"></span></div>
+            <div class="panel-heading"><div><span class="section-kicker">TELEMETRY UNIT</span><h2>Device status</h2></div><a href="{{ url_for('views.device_status') }}" class="icon-link" aria-label="Device details"><i class="fa-solid fa-arrow-up-right-from-square"></i></a></div>
+            <div class="device-hero"><span class="device-illustration"><i class="fa-solid fa-snowflake"></i></span><div><strong id="deviceStatusTitle">Telemetry gateway</strong><span id="deviceStatusSubtitle">Awaiting telemetry</span></div><span class="device-live-dot" id="deviceLiveDot"></span></div>
             <ul class="device-status-list">
-                <li><span><i class="fa-solid fa-microchip"></i> ESP32 connection</span><strong id="deviceConnectionValue">Checking</strong></li>
-                <li><span><i class="fa-solid fa-gauge-high"></i> BMP280 pressure</span><strong id="pressureStatusValue">Checking</strong></li>
-                <li><span><i class="fa-solid fa-battery-slash"></i> Battery sensing</span><strong>Disabled</strong></li>
+                <li><span><i class="fa-solid fa-microchip"></i> Unit connection</span><strong id="deviceConnectionValue">Checking</strong></li>
+                <li><span><i class="fa-solid fa-gauge-high"></i> Barometric pressure</span><strong id="pressureStatusValue">Checking</strong></li>
+                <li><span><i class="fa-solid fa-battery-slash"></i> Battery monitoring</span><strong>Disabled</strong></li>
                 <li><span><i class="fa-solid fa-door-closed"></i> Storage door</span><strong id="doorStatusValue">--</strong></li>
-                <li><span><i class="fa-solid fa-volume-high"></i> Buzzer</span><strong id="buzzerStatusValue">Quiet</strong></li>
+                <li><span><i class="fa-solid fa-volume-high"></i> Audible alarm</span><strong id="buzzerStatusValue">Quiet</strong></li>
             </ul>
             <div class="device-reading"><span>Current pressure</span><strong id="kpiPressure">-- <small>hPa</small></strong></div>
             <div class="lcd-preview"><div class="lcd-caption"><i class="fa-solid fa-display"></i> LCD preview</div><div class="lcd-module"><div class="lcd-line" id="lcdLine1">T: --.-C H: --%</div><div class="lcd-line" id="lcdLine2">WAITING SENSORS</div></div></div>

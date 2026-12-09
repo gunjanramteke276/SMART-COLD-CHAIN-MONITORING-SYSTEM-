@@ -34,9 +34,9 @@
         <div class="device-pill-box">
             <div class="device-pill-header">
                 <span class="pulse-indicator" id="sidebarEsp32Dot"></span>
-                <span id="sidebarDataSourceLabel">SIMULATED SENSORS</span>
+                <span id="sidebarDataSourceLabel">STANDBY MODE</span>
             </div>
-            <div class="device-pill-sub">Target: ESP32 + DS18B20</div>
+            <div class="device-pill-sub">Cold Chain Telemetry Unit</div>
         </div>
 
         <nav class="sidebar-nav">
@@ -125,24 +125,24 @@
             </div>
 
             <div class="topbar-right">
-                <!-- DS3231 RTC Time Display -->
+                <!-- Synchronized System Time Display -->
                 <div class="rtc-time-display">
                     <i class="fa-regular fa-clock"></i>
-                    <span>RTC (DS3231): <strong id="topbarRtcTime">--</strong></span>
+                    <span>System Time: <strong id="topbarRtcTime">--</strong></span>
                 </div>
                 <!-- Buzzer Indicator -->
                 <div class="buzzer-status-pill" id="topbarBuzzerPill">
                     <i class="fa-solid fa-volume-xmark"></i>
-                    <span id="topbarBuzzerText">Buzzer: Quiet</span>
+                    <span id="topbarBuzzerText">Alarm: Quiet</span>
                 </div>
             </div>
         </header>
 
-        <!-- Simulated Data Notice Banner -->
+        <!-- Telemetry Source Notice Banner -->
         <div class="data-source-banner" id="dataSourceNotice">
             <i class="fa-solid fa-circle-info"></i>
             <span id="dataSourceBannerText">
-                <strong>Notice:</strong> Displaying simulated sensor readings. Connect ESP32 to <code>/api/esp32/telemetry</code> for live physical hardware data.
+                <strong>Notice:</strong> Operating in simulation mode. Connect a field telemetry unit to <code>/api/esp32/telemetry</code> for live readings.
             </span>
         </div>
 
@@ -166,15 +166,12 @@
 
         <footer class="app-footer">
             <div>
-                <strong>Smart Cold Chain Monitoring System</strong> &bull; Hardware Prototype
+                <strong>Smart Cold Chain Monitoring System</strong> &bull; Healthcare Compliance Platform
             </div>
             <div class="footer-tags">
-                <span class="badge-tag">DS18B20 Temp</span>
-                <span class="badge-tag">AHT20 Humidity</span>
-                <span class="badge-tag">BMP280 Pressure</span>
-                <span class="badge-tag">DS3231 RTC</span>
-                <span class="badge-tag">16x2 LCD</span>
-                <span class="badge-tag">Buzzer</span>
+                <span class="badge-tag">WHO 2–8°C Compliant</span>
+                <span class="badge-tag">Continuous Telemetry</span>
+                <span class="badge-tag">Automated Excursion Alerts</span>
             </div>
         </footer>
     </div>
