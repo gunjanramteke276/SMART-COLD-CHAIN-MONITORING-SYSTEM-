@@ -118,6 +118,13 @@ _register_crud_routes(
 )
 
 
+@resources_bp.route("/api/refrigerators/<int:refrig_id>/details", methods=["GET"])
+@login_required
+def get_refrigerator_details(refrig_id: int):
+    details = RefrigeratorService.get_details(refrig_id)
+    return jsonify({"success": True, **details})
+
+
 @resources_bp.route("/api/audit-logs", methods=["GET"])
 @login_required
 def list_audit_logs():

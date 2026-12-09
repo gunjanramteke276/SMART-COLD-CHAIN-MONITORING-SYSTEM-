@@ -134,15 +134,21 @@ class Refrigerator(TimestampMixin, db.Model):
     devices = db.relationship(
         "Device", back_populates="refrigerator", lazy="dynamic", cascade="all, delete-orphan"
     )
-    telemetry = db.relationship("Telemetry", back_populates="refrigerator", lazy="dynamic")
-    vaccine_batches = db.relationship("VaccineBatch", back_populates="refrigerator", lazy="dynamic")
+    telemetry = db.relationship(
+        "Telemetry", back_populates="refrigerator", lazy="dynamic", cascade="all, delete-orphan"
+    )
+    vaccine_batches = db.relationship(
+        "VaccineBatch", back_populates="refrigerator", lazy="dynamic", cascade="all, delete-orphan"
+    )
     temperature_excursions = db.relationship(
-        "TemperatureExcursion", back_populates="refrigerator", lazy="dynamic"
+        "TemperatureExcursion", back_populates="refrigerator", lazy="dynamic", cascade="all, delete-orphan"
     )
     risk_assessments = db.relationship(
-        "RiskAssessment", back_populates="refrigerator", lazy="dynamic"
+        "RiskAssessment", back_populates="refrigerator", lazy="dynamic", cascade="all, delete-orphan"
     )
-    alerts = db.relationship("Alert", back_populates="refrigerator", lazy="dynamic")
+    alerts = db.relationship(
+        "Alert", back_populates="refrigerator", lazy="dynamic", cascade="all, delete-orphan"
+    )
 
     def to_dict(self):
         return {

@@ -47,3 +47,10 @@ def device_status():
 def vaccines():
     """Vaccine catalog, storage requirements, and batch inventory management."""
     return render_template("vaccines.html")
+
+
+@views_bp.route("/refrigerators")
+@login_required
+def refrigerators():
+    """Refrigerator management: units, storage limits, assignments, and telemetry details."""
+    return render_template("refrigerators.html")

@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}Refrigerator Management - Smart Cold Chain Monitor{% endblock %}
+
+{% block content %}
+<section class="page-header vaccine-page-heading">
+    <div class="page-title">
+        <span class="vaccine-eyebrow">COLD STORAGE UNITS &amp; EQUIPMENT</span>
+        <h1>Refrigerator management</h1>
+        <p>Manage cold storage units, temperature thresholds, facility assignments, and stored vaccine batches.</p>
+    </div>
+    <div class="vaccine-heading-actions">
+        <button class="btn btn-outline" id="refreshRefrigeratorData"><i class="fa-solid fa-arrows-rotate"></i> Refresh</button>
+        <button class="btn btn-primary" id="addRefrigeratorButton"><i class="fa-solid fa-plus"></i> Add refrigerator</button>
+    </div>
+</section>
+
+<div class="vaccine-notice" id="refrigeratorNotice" role="status" aria-live="polite" hidden></div>
+
+<section class="vaccine-summary-grid" aria-label="Refrigerator summary">
+    <article class="vaccine-summary-card">
+        <span class="vaccine-summary-icon"><i class="fa-solid fa-temperature-low"></i></span>
+        <div><small>Total units</small><strong id="refrigTotalCount">—</strong></div>
+    </article>
+    <article class="vaccine-summary-card">
+        <span class="vaccine-summary-icon vaccine-summary-blue"><i class="fa-solid fa-circle-check"></i></span>
+        <div><small>Active units</small><strong id="refrigActiveCount">—</strong></div>
+    </article>
+    <article class="vaccine-summary-card">
+        <span class="vaccine-summary-icon vaccine-summary-purple"><i class="fa-solid fa-boxes-stacked"></i></span>
+        <div><small>Assigned batches</small><strong id="refrigBatchCount">—</strong></div>
+    </article>
+    <article class="vaccine-summary-card">
+        <span class="vaccine-summary-icon vaccine-summary-amber"><i class="fa-solid fa-cubes"></i></span>
+        <div><small>Total capacity (L)</small><strong id="refrigCapacityTotal">—</strong></div>
+    </article>
+</section>
+
+<section class="card vaccine-catalog-panel">
+    <div class="vaccine-section-heading vaccine-batch-heading">
+        <div>
+            <span class="vaccine-eyebrow">COLD CHAIN FLEET</span>
+            <h2>Refrigerator units</h2>
+        </div>
+        <div class="vaccine-table-tools">
+            <label class="vaccine-search">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="search" id="refrigeratorSearch" placeholder="Search unit code, name, model or facility" aria-label="Search refrigerators">
+            </label>
+            <select id="refrigeratorStatusFilter" class="refrig-filter-select" aria-label="Filter by status">
+                <option value="">All statuses</option>
+                <option value="Active">Active</option>
+                <option value="Maintenance">Maintenance</option>
+                <option value="Offline">Offline</option>
+                <option value="Decommissioned">Decommissioned</option>
+            </select>
+        </div>
+    </div>
+    <div class="vaccine-catalog-grid" id="refrigeratorGrid">
+        <div class="vaccine-empty-state">Loading refrigerators…</div>
+    </div>
+</section>
+
+<!-- Add / Edit Refrigerator Dialog -->
+<dialog class="vaccine-dialog" id="refrigeratorDialog" aria-labelledby="refrigeratorDialogTitle">
+    <form id="refrigeratorForm" class="vaccine-form">
+        <div class="vaccine-dialog-heading">
+            <div>
+                <span class="vaccine-eyebrow">UNIT CONFIGURATION</span>
+                <h2 id="refrigeratorDialogTitle">Add refrigerator</h2>
+            </div>
+            <button type="button" class="dialog-close" data-close-dialog="refrigeratorDialog" aria-label="Close">&times;</button>
+        </div>
+        <input type="hidden" name="id">
+        <div class="vaccine-form-grid">
+            <label>Unit code
+                <input name="unit_code" required maxlength="50" placeholder="e.g. ILR-002">
+            </label>
+            <label>Status
+                <select name="status" required>
+                    <option value="Active">Active</option>
+                    <option value="Maintenance">Maintenance</option>
+                    <option value="Offline">Offline</option>
+                    <option value="Decommissioned">Decommissioned</option>
+                </select>
+            </label>
+            <label class="form-span-2">Unit name
+                <input name="name" required maxlength="150" placeholder="e.g. Secondary Vaccine Cold Unit">
+            </label>
+            <label>Model type
+                <select name="model_type" required>
+                    <option value="Ice-Lined Refrigerator">Ice-Lined Refrigerator</option>
+                    <option value="Solar Direct-Drive">Solar Direct-Drive</option>
+                    <option value="Ultra-Low Freezer">Ultra-Low Freezer</option>
+                    <option value="Walk-In Cold Room">Walk-In Cold Room</option>
+                    <option value="Medical Grade Refrigerator">Medical Grade Refrigerator</option>
+                </select>
+            </label>
+            <label>Facility
+                <select name="facility_id" required></select>
+            </label>
+            <label>Target min temp (°C)
+                <input name="target_min_temp" type="number" step="0.1" required value="2.0">
+            </label>
+            <label>Target max temp (°C)
+                <input name="target_max_temp" type="number" step="0.1" required value="8.0">
+            </label>
+            <label class="form-span-2">Capacity (liters)
+                <input name="capacity_liters" type="number" step="0.5" min="1" required value="60">
+            </label>
+        </div>
+        <div class="vaccine-form-footer">
+            <button type="button" class="btn btn-outline" data-close-dialog="refrigeratorDialog">Cancel</button>
+            <button class="btn btn-primary" type="submit" id="saveRefrigeratorButton">Save refrigerator</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Assign Vaccine Dialog -->
+<dialog class="vaccine-dialog" id="assignVaccineDialog" aria-labelledby="assignVaccineDialogTitle">
+    <form id="assignVaccineForm" class="vaccine-form">
+        <div class="vaccine-dialog-heading">
+            <div>
+                <span class="vaccine-eyebrow">VACCINE ASSIGNMENT</span>
+                <h2 id="assignVaccineDialogTitle">Assign vaccine to unit</h2>
+            </div>
+            <button type="button" class="dialog-close" data-close-dialog="assignVaccineDialog" aria-label="Close">&times;</button>
+        </div>
+        <input type="hidden" name="refrigerator_id">
+        <div class="refrig-target-banner" id="assignTargetBanner"></div>
+        <div class="refrig-mode-tabs" role="tablist">
+            <button type="button" class="refrig-mode-tab active" data-assign-mode="new">New vaccine batch</button>
+            <button type="button" class="refrig-mode-tab" data-assign-mode="transfer">Transfer existing batch</button>
+        </div>
+        <div id="assignNewBatchFields" class="vaccine-form-grid">
+            <label class="form-span-2">Vaccine product
+                <select name="vaccine_id" required></select>
+            </label>
+            <label>Batch number
+                <input name="batch_number" maxlength="80" placeholder="e.g. BCG-2026-09">
+            </label>
+            <label>Quantity (doses)
+                <input name="doses_initial" type="number" min="1" placeholder="e.g. 500">
+            </label>
+            <label>Expiry date
+                <input name="expiry_date" type="date">
+            </label>
+            <label>Batch status
+                <select name="batch_status">
+                    <option value="In Storage">In Storage</option>
+                    <option value="Quarantined">Quarantined</option>
+                    <option value="Reserved">Reserved</option>
+                </select>
+            </label>
+        </div>
+        <div id="assignTransferBatchFields" class="vaccine-form-grid" hidden>
+            <label class="form-span-2">Select existing vaccine batch
+                <select name="existing_batch_id"></select>
+            </label>
+        </div>
+        <div class="refrig-temp-warning" id="assignTempWarning" hidden></div>
+        <div class="vaccine-form-footer">
+            <button type="button" class="btn btn-outline" data-close-dialog="assignVaccineDialog">Cancel</button>
+            <button class="btn btn-primary" type="submit" id="saveAssignButton">Assign vaccine</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Refrigerator Details Dialog -->
+<dialog class="vaccine-dialog refrig-details-dialog" id="refrigeratorDetailsDialog" aria-labelledby="detailsDialogTitle">
+    <div class="vaccine-form">
+        <div class="vaccine-dialog-heading">
+            <div>
+                <span class="vaccine-eyebrow" id="detailsUnitCode">UNIT DETAILS</span>
+                <h2 id="detailsDialogTitle">Refrigerator details</h2>
+            </div>
+            <button type="button" class="dialog-close" data-close-dialog="refrigeratorDetailsDialog" aria-label="Close">&times;</button>
+        </div>
+        <div id="refrigeratorDetailsBody" class="refrig-details-body">
+            <div class="vaccine-empty-state">Loading details…</div>
+        </div>
+        <div class="vaccine-form-footer">
+            <button type="button" class="btn btn-outline" id="detailsAssignVaccineBtn"><i class="fa-solid fa-syringe"></i> Assign vaccine</button>
+            <button type="button" class="btn btn-outline" id="detailsEditBtn"><i class="fa-solid fa-pen"></i> Edit unit</button>
+            <button type="button" class="btn btn-primary" data-close-dialog="refrigeratorDetailsDialog">Close</button>
+        </div>
+    </div>
+</dialog>
+
+<!-- Delete Confirmation Dialog -->
+<dialog class="vaccine-dialog refrig-confirm-dialog" id="deleteRefrigeratorDialog" aria-labelledby="deleteDialogTitle">
+    <div class="vaccine-form">
+        <div class="vaccine-dialog-heading">
+            <div>
+                <span class="vaccine-eyebrow">CONFIRM DELETION</span>
+                <h2 id="deleteDialogTitle">Delete refrigerator</h2>
+            </div>
+            <button type="button" class="dialog-close" data-close-dialog="deleteRefrigeratorDialog" aria-label="Close">&times;</button>
+        </div>
+        <p class="refrig-delete-copy" id="deleteRefrigeratorMessage">Are you sure you want to delete this refrigerator?</p>
+        <div class="vaccine-form-footer">
+            <button type="button" class="btn btn-outline" data-close-dialog="deleteRefrigeratorDialog">Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteRefrigeratorBtn"><i class="fa-solid fa-trash"></i> Delete unit</button>
+        </div>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/refrigerators.js') }}"></script>
+{% endblock %}

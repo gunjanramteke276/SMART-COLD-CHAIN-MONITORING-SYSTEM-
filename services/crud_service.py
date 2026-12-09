@@ -194,6 +194,32 @@ class RefrigeratorService:
         return _get_or_404(Refrigerator, refrig_id, "Refrigerator")
 
     @staticmethod
+    def get_details(refrig_id: int) -> dict:
+        refrig = RefrigeratorService.get(refrig_id)
+        latest_tel = (
+            Telemetry.query.filter_by(refrigerator_id=refrig.id)
+            .order_by(Telemetry.recorded_at.desc(), Telemetry.id.desc())
+            .first()
+        )
+        batches = refrig.vaccine_batches.order_by(
+            VaccineBatch.expiry_date.asc(), VaccineBatch.id.asc()
+        ).all()
+        active_alerts = (
+            refrig.alerts.filter_by(resolved=False)
+            .order_by(Alert.triggered_at.desc(), Alert.id.desc())
+            .limit(10)
+            .all()
+        )
+        return {
+            "refrigerator": refrig.to_dict(),
+            "devices": [device.to_dict() for device in refrig.devices.order_by(Device.id.asc()).all()],
+            "latest_telemetry": latest_tel.to_dict() if latest_tel else None,
+            "vaccine_batches": [batch.to_dict() for batch in batches],
+            "active_alerts": [alert.to_dict() for alert in active_alerts],
+            "open_excursions_count": refrig.temperature_excursions.filter_by(status="Open").count(),
+        }
+
+    @staticmethod
     def create(data: dict, actor_id: int | None = None) -> Refrigerator:
         require_fields(data, ["unit_code", "name", "facility_id"])
         unit_code = str(data["unit_code"]).strip()
@@ -225,6 +251,14 @@ class RefrigeratorService:
     @staticmethod
     def update(refrig_id: int, data: dict, actor_id: int | None = None) -> Refrigerator:
         refrig = RefrigeratorService.get(refrig_id)
+        if "unit_code" in data and data["unit_code"] is not None:
+            new_code = str(data["unit_code"]).strip()
+            if not new_code:
+                raise ValidationError("unit_code cannot be empty.")
+            if new_code != refrig.unit_code:
+                if Refrigerator.query.filter_by(unit_code=new_code).first():
+                    raise ConflictError(f"Refrigerator unit_code '{new_code}' already exists.")
+                refrig.unit_code = new_code
         if "facility_id" in data:
             fac = FacilityService.get(parse_int(data["facility_id"], "facility_id", 1))
             refrig.facility_id = fac.id
