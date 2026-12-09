@@ -241,6 +241,28 @@ class LiveContainerStatusOut(BaseModel):
     storage_status: str
 
 
+class MLPredictionOut(BaseModel):
+    id: str
+    phc_id: str
+    phc_code: str
+    phc_name: str
+    container_id: str
+    container_code: str
+    container_name: str
+    current_temp_c: float
+    predicted_temp_c: float
+    predicted_fluctuation_c: float
+    horizon_minutes: int
+    confidence_low_c: float | None = None
+    confidence_high_c: float | None = None
+    model_name: str
+    sample_count: int
+    mae: float | None = None
+    rmse: float | None = None
+    is_simulated_data: bool
+    predicted_at: datetime
+
+
 class InventoryRecordOut(BaseModel):
     id: str
     phc_id: str

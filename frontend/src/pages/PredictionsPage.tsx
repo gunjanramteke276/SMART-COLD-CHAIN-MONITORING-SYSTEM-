@@ -1,0 +1,254 @@
+import { useEffect, useState } from "react";
+import {
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+
+import {
+  ApiError,
+  type MLPrediction,
+  type SensorReading,
+  fetchPredictions,
+  fetchSensorReadings,
+  runPredictions,
+} from "../api/client";
+import { useAuth } from "../auth/AuthContext";
+import { AppShell } from "../components/AppShell";
+
+export function PredictionsPage() {
+  const { phcs } = useAuth();
+
+  const [predictions, setPredictions] = useState<MLPrediction[]>([]);
+  const [phcFilter, setPhcFilter] = useState("");
+  const [selectedContainer, setSelectedContainer] = useState("");
+  const [history, setHistory] = useState<SensorReading[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [running, setRunning] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function load(filterPhc?: string) {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await fetchPredictions({ phc_id: filterPhc || undefined });
+      setPredictions(data);
+      if (data.length > 0 && !selectedContainer) {
+        setSelectedContainer(data[0].container_id);
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to load ML predictions.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void load(phcFilter);
+  }, [phcFilter]);
+
+  useEffect(() => {
+    if (!selectedContainer) {
+      setHistory([]);
+      return;
+    }
+    let active = true;
+    void (async () => {
+      try {
+        const rows = await fetchSensorReadings({ container_id: selectedContainer, range: "hourly" });
+        if (active) setHistory(rows.slice(-12));
+      } catch {
+        if (active) setHistory([]);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [selectedContainer]);
+
+  async function handleRun() {
+    setRunning(true);
+    setError(null);
+    try {
+      await runPredictions(60);
+      await load(phcFilter);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to run ML forecasting.");
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  const latestByContainer = new Map<string, MLPrediction>();
+  for (const p of predictions) {
+    if (!latestByContainer.has(p.container_id)) {
+      latestByContainer.set(p.container_id, p);
+    }
+  }
+  const latestList = Array.from(latestByContainer.values());
+  const activePred = latestByContainer.get(selectedContainer) ?? latestList[0];
+
+  const chartData: { time: string; actual?: number; predicted?: number }[] = history.map((r) => ({
+    time: new Date(r.recorded_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    actual: r.temperature_c,
+  }));
+
+  if (activePred && chartData.length > 0) {
+    const lastActual = chartData[chartData.length - 1];
+    chartData[chartData.length - 1] = { ...lastActual, predicted: lastActual.actual };
+    const horizonTime = new Date(
+      new Date(activePred.predicted_at).getTime() + activePred.horizon_minutes * 60_000,
+    ).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    chartData.push({ time: `${horizonTime} (+${activePred.horizon_minutes}m)`, predicted: activePred.predicted_temp_c });
+  }
+
+  return (
+    <AppShell>
+      <header className="page-head">
+        <div>
+          <p className="eyebrow">Phase 6 · AI/ML forecasting</p>
+          <h1>AI/ML Temperature Predictions</h1>
+          <p className="muted">
+            RandomForest forecasts trained on historical readings. Actual sensor values and predicted values are shown separately.
+          </p>
+        </div>
+        <div className="head-actions">
+          <select
+            className="select-inline"
+            value={phcFilter}
+            onChange={(e) => setPhcFilter(e.target.value)}
+            aria-label="Filter by PHC"
+          >
+            <option value="">All Assigned PHCs</option>
+            {phcs.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.code} — {p.name}
+              </option>
+            ))}
+          </select>
+          <button type="button" className="button primary" disabled={running} onClick={() => void handleRun()}>
+            {running ? "Running Model..." : "Run Forecast"}
+          </button>
+        </div>
+      </header>
+
+      {error ? <div className="alert-banner">{error}</div> : null}
+
+      {activePred ? (
+        <section className="card">
+          <div className="card-head">
+            <div>
+              <h2>
+                Actual vs. Predicted — {activePred.container_code} ({activePred.phc_code})
+              </h2>
+              <p className="muted">
+                Model: {activePred.model_name} · Samples: {activePred.sample_count}
+                {activePred.mae != null ? ` · MAE: ${activePred.mae}°C` : ""}
+                {activePred.rmse != null ? ` · RMSE: ${activePred.rmse}°C` : ""}
+                {activePred.is_simulated_data ? " · Trained on simulated dev data" : ""}
+              </p>
+            </div>
+            <select
+              className="select-inline"
+              value={activePred.container_id}
+              onChange={(e) => setSelectedContainer(e.target.value)}
+              aria-label="Select container chart"
+            >
+              {latestList.map((item) => (
+                <option key={item.container_id} value={item.container_id}>
+                  {item.container_code} — {item.container_name}
+                </option>
+              ))}
+            </select>
+          </div>
+          {chartData.length > 0 ? (
+            <div style={{ width: "100%", height: 300, marginTop: "12px" }}>
+              <ResponsiveContainer>
+                <LineChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#d9ded6" />
+                  <XAxis dataKey="time" tick={{ fontSize: 12 }} />
+                  <YAxis unit="°C" tick={{ fontSize: 12 }} domain={["auto", "auto"]} />
+                  <Tooltip />
+                  <Legend />
+                  <Line type="monotone" dataKey="actual" name="Actual Temp (°C)" stroke="#1e5c45" strokeWidth={2.5} />
+                  <Line
+                    type="monotone"
+                    dataKey="predicted"
+                    name="Predicted Temp (°C)"
+                    stroke="#d97706"
+                    strokeWidth={2.5}
+                    strokeDasharray="6 4"
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      <section className="card">
+        {loading ? (
+          <p className="muted">Loading predictions...</p>
+        ) : latestList.length === 0 ? (
+          <p className="muted">No predictions generated yet. Click "Run Forecast" to train and predict.</p>
+        ) : (
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Container / PHC</th>
+                  <th>Actual Temp</th>
+                  <th>Predicted Temp</th>
+                  <th>Fluctuation</th>
+                  <th>Confidence Range</th>
+                  <th>Model &amp; Metrics</th>
+                  <th>Data Source</th>
+                </tr>
+              </thead>
+              <tbody>
+                {latestList.map((p) => (
+                  <tr key={p.id}>
+                    <td>
+                      <strong>{p.container_code}</strong>
+                      <div className="muted">{p.phc_code}</div>
+                    </td>
+                    <td>{p.current_temp_c.toFixed(2)}°C</td>
+                    <td>
+                      <strong>{p.predicted_temp_c.toFixed(2)}°C</strong>
+                      <div className="muted">+{p.horizon_minutes} min</div>
+                    </td>
+                    <td>
+                      {p.predicted_fluctuation_c >= 0 ? "+" : ""}
+                      {p.predicted_fluctuation_c.toFixed(2)}°C
+                    </td>
+                    <td>
+                      {p.confidence_low_c != null && p.confidence_high_c != null
+                        ? `${p.confidence_low_c.toFixed(1)}°C to ${p.confidence_high_c.toFixed(1)}°C`
+                        : "—"}
+                    </td>
+                    <td>
+                      {p.model_name}
+                      <div className="muted">
+                        {p.mae != null ? `MAE ${p.mae}°C · RMSE ${p.rmse}°C` : `${p.sample_count} samples`}
+                      </div>
+                    </td>
+                    <td>
+                      <span className="status-pill pending">
+                        {p.is_simulated_data ? "Simulated" : "Hardware"}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </AppShell>
+  );
+}

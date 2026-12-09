@@ -130,6 +130,28 @@ export interface SensorReading {
   recorded_at: string;
 }
 
+export interface MLPrediction {
+  id: string;
+  phc_id: string;
+  phc_code: string;
+  phc_name: string;
+  container_id: string;
+  container_code: string;
+  container_name: string;
+  current_temp_c: number;
+  predicted_temp_c: number;
+  predicted_fluctuation_c: number;
+  horizon_minutes: number;
+  confidence_low_c: number | null;
+  confidence_high_c: number | null;
+  model_name: string;
+  sample_count: number;
+  mae: number | null;
+  rmse: number | null;
+  is_simulated_data: boolean;
+  predicted_at: string;
+}
+
 export interface User {
   id: string;
   employee_code: string;
@@ -445,6 +467,23 @@ export async function fetchSensorReadings(params: {
 
 export async function simulateSensorReadings(pointsPerDevice = 1): Promise<SensorReading[]> {
   return apiRequest<SensorReading[]>(`/sensors/simulate?points_per_device=${pointsPerDevice}`, {
+    method: "POST",
+  });
+}
+
+export async function fetchPredictions(params?: {
+  phc_id?: string;
+  container_id?: string;
+}): Promise<MLPrediction[]> {
+  const sp = new URLSearchParams();
+  if (params?.phc_id) sp.set("phc_id", params.phc_id);
+  if (params?.container_id) sp.set("container_id", params.container_id);
+  const qs = sp.toString() ? `?${sp.toString()}` : "";
+  return apiRequest<MLPrediction[]>(`/predictions${qs}`);
+}
+
+export async function runPredictions(horizonMinutes = 60): Promise<MLPrediction[]> {
+  return apiRequest<MLPrediction[]>(`/predictions/run?horizon_minutes=${horizonMinutes}`, {
     method: "POST",
   });
 }

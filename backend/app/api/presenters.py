@@ -6,6 +6,7 @@ from app.models.audit import AuditLog
 from app.models.container import Container
 from app.models.inventory import ContainerVaccineRecord
 from app.models.phc import PHC
+from app.models.prediction import MLPrediction
 from app.models.sensor import SensorDevice, SensorReading
 from app.models.user import User
 from app.models.vaccine import VaccineMaster
@@ -14,6 +15,7 @@ from app.schemas.core import (
     AuditLogOut,
     ContainerOut,
     InventoryRecordOut,
+    MLPredictionOut,
     SensorDeviceOut,
     SensorReadingOut,
     StorageRequirementOut,
@@ -177,4 +179,28 @@ def to_sensor_reading_out(reading: SensorReading) -> SensorReadingOut:
         power_on=reading.power_on,
         is_simulated=reading.is_simulated,
         recorded_at=reading.recorded_at,
+    )
+
+
+def to_prediction_out(pred: MLPrediction) -> MLPredictionOut:
+    return MLPredictionOut(
+        id=pred.id,
+        phc_id=pred.phc_id,
+        phc_code=pred.phc.code,
+        phc_name=pred.phc.name,
+        container_id=pred.container_id,
+        container_code=pred.container.container_code,
+        container_name=pred.container.name,
+        current_temp_c=pred.current_temp_c,
+        predicted_temp_c=pred.predicted_temp_c,
+        predicted_fluctuation_c=pred.predicted_fluctuation_c,
+        horizon_minutes=pred.horizon_minutes,
+        confidence_low_c=pred.confidence_low_c,
+        confidence_high_c=pred.confidence_high_c,
+        model_name=pred.model_name,
+        sample_count=pred.sample_count,
+        mae=pred.mae,
+        rmse=pred.rmse,
+        is_simulated_data=pred.is_simulated_data,
+        predicted_at=pred.predicted_at,
     )
