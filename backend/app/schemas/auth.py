@@ -13,6 +13,9 @@ class PHCOut(BaseModel):
     name: str
     district: str
     state: str
+    address: str | None = None
+    contact_phone: str | None = None
+    is_active: bool = True
 
 
 class UserOut(BaseModel):

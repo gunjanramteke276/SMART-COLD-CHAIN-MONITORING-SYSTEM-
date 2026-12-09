@@ -1,7 +1,24 @@
 """Import every model so Alembic and create_all see the full schema."""
 
+from app.models.container import Container, ContainerStatus, ContainerType
+from app.models.inventory import ApprovalStatus, ContainerVaccineRecord, VaccineBatch
 from app.models.phc import PHC
 from app.models.token import RefreshToken
 from app.models.user import Role, User, UserPHCAssignment
+from app.models.vaccine import VaccineMaster, VaccineStorageRequirement
 
-__all__ = ["PHC", "RefreshToken", "Role", "User", "UserPHCAssignment"]
+__all__ = [
+    "ApprovalStatus",
+    "Container",
+    "ContainerStatus",
+    "ContainerType",
+    "ContainerVaccineRecord",
+    "PHC",
+    "RefreshToken",
+    "Role",
+    "User",
+    "UserPHCAssignment",
+    "VaccineBatch",
+    "VaccineMaster",
+    "VaccineStorageRequirement",
+]

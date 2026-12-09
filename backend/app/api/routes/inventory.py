@@ -1,0 +1,69 @@
+"""Vaccine inventory routes."""
+
+from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy.orm import Session
+
+from app.api.deps import require_password_changed
+from app.api.presenters import to_inventory_out
+from app.db.session import get_db
+from app.models.inventory import ApprovalStatus
+from app.models.user import User
+from app.schemas.core import InventoryCreateRequest, InventoryRecordOut, InventoryUpdateRequest
+from app.services.inventory import (
+    create_inventory_record,
+    get_inventory_record_for_user,
+    list_inventory_for_user,
+    update_inventory_record,
+)
+
+router = APIRouter(prefix="/inventory", tags=["inventory"])
+
+
+@router.get("", response_model=list[InventoryRecordOut])
+def get_inventory(
+    phc_id: str | None = Query(default=None),
+    container_id: str | None = Query(default=None),
+    vaccine_id: str | None = Query(default=None),
+    approval_status: ApprovalStatus | None = Query(default=None),
+    search: str | None = Query(default=None, max_length=100),
+    user: User = Depends(require_password_changed),
+    db: Session = Depends(get_db),
+) -> list[InventoryRecordOut]:
+    items = list_inventory_for_user(
+        db,
+        user.id,
+        phc_id=phc_id,
+        container_id=container_id,
+        vaccine_id=vaccine_id,
+        approval_status=approval_status,
+        search=search,
+    )
+    return [to_inventory_out(item) for item in items]
+
+
+@router.get("/{record_id}", response_model=InventoryRecordOut)
+def get_inventory_record(
+    record_id: str,
+    user: User = Depends(require_password_changed),
+    db: Session = Depends(get_db),
+) -> InventoryRecordOut:
+    return to_inventory_out(get_inventory_record_for_user(db, user.id, record_id))
+
+
+@router.post("", response_model=InventoryRecordOut, status_code=status.HTTP_201_CREATED)
+def add_inventory_record(
+    payload: InventoryCreateRequest,
+    user: User = Depends(require_password_changed),
+    db: Session = Depends(get_db),
+) -> InventoryRecordOut:
+    return to_inventory_out(create_inventory_record(db, user, payload))
+
+
+@router.patch("/{record_id}", response_model=InventoryRecordOut)
+def edit_inventory_record(
+    record_id: str,
+    payload: InventoryUpdateRequest,
+    user: User = Depends(require_password_changed),
+    db: Session = Depends(get_db),
+) -> InventoryRecordOut:
+    return to_inventory_out(update_inventory_record(db, user, record_id, payload))

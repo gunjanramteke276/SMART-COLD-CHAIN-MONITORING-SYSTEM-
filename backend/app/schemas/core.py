@@ -1,0 +1,186 @@
+"""Pydantic request and response models for Phase 2 core management."""
+
+from datetime import date, datetime
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from app.models.container import ContainerStatus, ContainerType
+from app.models.inventory import ApprovalStatus
+
+
+class PHCCreateRequest(BaseModel):
+    code: str = Field(min_length=3, max_length=20, pattern=r"^[A-Za-z0-9_-]+$")
+    name: str = Field(min_length=2, max_length=150)
+    district: str = Field(min_length=2, max_length=100)
+    state: str = Field(min_length=2, max_length=100)
+    address: str | None = Field(default=None, max_length=255)
+    contact_phone: str | None = Field(default=None, max_length=20)
+
+
+class PHCUpdateRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=150)
+    district: str | None = Field(default=None, min_length=2, max_length=100)
+    state: str | None = Field(default=None, min_length=2, max_length=100)
+    address: str | None = Field(default=None, max_length=255)
+    contact_phone: str | None = Field(default=None, max_length=20)
+    is_active: bool | None = None
+
+
+class StorageRequirementIn(BaseModel):
+    min_temp_c: float = Field(ge=-90.0, le=50.0)
+    max_temp_c: float = Field(ge=-90.0, le=50.0)
+    ideal_temp_c: float | None = Field(default=None, ge=-90.0, le=50.0)
+    min_humidity_pct: float | None = Field(default=None, ge=0.0, le=100.0)
+    max_humidity_pct: float | None = Field(default=None, ge=0.0, le=100.0)
+    notes: str | None = Field(default=None, max_length=1000)
+
+    @model_validator(mode="after")
+    def validate_ranges(self) -> "StorageRequirementIn":
+        if self.min_temp_c > self.max_temp_c:
+            raise ValueError("min_temp_c must not exceed max_temp_c")
+        if self.ideal_temp_c is not None and not (self.min_temp_c <= self.ideal_temp_c <= self.max_temp_c):
+            raise ValueError("ideal_temp_c must fall within [min_temp_c, max_temp_c]")
+        if (
+            self.min_humidity_pct is not None
+            and self.max_humidity_pct is not None
+            and self.min_humidity_pct > self.max_humidity_pct
+        ):
+            raise ValueError("min_humidity_pct must not exceed max_humidity_pct")
+        return self
+
+
+class StorageRequirementOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    min_temp_c: float
+    max_temp_c: float
+    ideal_temp_c: float | None = None
+    min_humidity_pct: float | None = None
+    max_humidity_pct: float | None = None
+    notes: str | None = None
+
+
+class VaccineCreateRequest(BaseModel):
+    code: str = Field(min_length=2, max_length=30, pattern=r"^[A-Za-z0-9_-]+$")
+    name: str = Field(min_length=2, max_length=150)
+    category: str = Field(min_length=2, max_length=80)
+    manufacturer: str | None = Field(default=None, max_length=150)
+    doses_per_vial: int = Field(default=10, ge=1, le=1000)
+    is_freeze_sensitive: bool = True
+    is_heat_sensitive: bool = True
+    storage_requirement: StorageRequirementIn
+
+
+class VaccineUpdateRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=150)
+    category: str | None = Field(default=None, min_length=2, max_length=80)
+    manufacturer: str | None = Field(default=None, max_length=150)
+    doses_per_vial: int | None = Field(default=None, ge=1, le=1000)
+    is_freeze_sensitive: bool | None = None
+    is_heat_sensitive: bool | None = None
+    is_active: bool | None = None
+    storage_requirement: StorageRequirementIn | None = None
+
+
+class VaccineOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    code: str
+    name: str
+    category: str
+    manufacturer: str | None = None
+    doses_per_vial: int
+    is_freeze_sensitive: bool
+    is_heat_sensitive: bool
+    is_active: bool
+    storage_requirement: StorageRequirementOut | None = None
+
+
+class ContainerCreateRequest(BaseModel):
+    phc_id: str = Field(min_length=1, max_length=36)
+    container_code: str = Field(min_length=3, max_length=40, pattern=r"^[A-Za-z0-9_-]+$")
+    name: str = Field(min_length=2, max_length=150)
+    container_type: ContainerType
+    capacity_liters: float | None = Field(default=None, gt=0, le=10000)
+    status: ContainerStatus = ContainerStatus.ACTIVE
+    notes: str | None = Field(default=None, max_length=1000)
+
+
+class ContainerUpdateRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=150)
+    container_type: ContainerType | None = None
+    capacity_liters: float | None = Field(default=None, gt=0, le=10000)
+    status: ContainerStatus | None = None
+    notes: str | None = Field(default=None, max_length=1000)
+
+
+class ContainerOut(BaseModel):
+    id: str
+    phc_id: str
+    phc_code: str
+    phc_name: str
+    container_code: str
+    name: str
+    container_type: ContainerType
+    capacity_liters: float | None = None
+    status: ContainerStatus
+    notes: str | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class InventoryCreateRequest(BaseModel):
+    phc_id: str = Field(min_length=1, max_length=36)
+    container_id: str = Field(min_length=1, max_length=36)
+    vaccine_id: str = Field(min_length=1, max_length=36)
+    batch_number: str = Field(min_length=2, max_length=80)
+    manufacturing_date: date | None = None
+    expiry_date: date
+    received_date: date
+    quantity_doses: int = Field(ge=1, le=1_000_000)
+    notes: str | None = Field(default=None, max_length=1000)
+
+    @model_validator(mode="after")
+    def validate_dates(self) -> "InventoryCreateRequest":
+        if self.manufacturing_date is not None and self.expiry_date <= self.manufacturing_date:
+            raise ValueError("expiry_date must be after manufacturing_date")
+        return self
+
+
+class InventoryUpdateRequest(BaseModel):
+    container_id: str | None = Field(default=None, min_length=1, max_length=36)
+    quantity_doses: int | None = Field(default=None, ge=0, le=1_000_000)
+    notes: str | None = Field(default=None, max_length=1000)
+
+
+class InventoryRecordOut(BaseModel):
+    id: str
+    phc_id: str
+    phc_code: str
+    phc_name: str
+    container_id: str
+    container_code: str
+    container_name: str
+    vaccine_id: str
+    vaccine_code: str
+    vaccine_name: str
+    vaccine_category: str
+    min_temp_c: float | None = None
+    max_temp_c: float | None = None
+    batch_id: str
+    batch_number: str
+    manufacturing_date: date | None = None
+    expiry_date: date
+    received_date: date
+    quantity_doses: int
+    approval_status: ApprovalStatus
+    submitted_by_id: str
+    submitted_by_name: str
+    reviewed_by_id: str | None = None
+    reviewed_by_name: str | None = None
+    rejection_reason: str | None = None
+    notes: str | None = None
+    submitted_at: datetime
+    reviewed_at: datetime | None = None

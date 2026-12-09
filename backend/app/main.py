@@ -5,7 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import auth, health, phcs, users
+from app.api.routes import auth, containers, health, inventory, phcs, users, vaccines
 from app.core.config import get_settings
 
 
@@ -40,7 +40,15 @@ def create_app() -> FastAPI:
             content={"detail": {"code": "VALIDATION_ERROR", "message": message}},
         )
 
-    for router in (health.router, auth.router, users.router, phcs.router):
+    for router in (
+        health.router,
+        auth.router,
+        users.router,
+        phcs.router,
+        vaccines.router,
+        containers.router,
+        inventory.router,
+    ):
         app.include_router(router, prefix=settings.api_prefix)
 
     @app.get("/")

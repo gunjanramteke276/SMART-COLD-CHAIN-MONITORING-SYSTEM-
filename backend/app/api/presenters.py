@@ -2,9 +2,13 @@
 
 from sqlalchemy.orm import Session
 
+from app.models.container import Container
+from app.models.inventory import ContainerVaccineRecord
 from app.models.phc import PHC
 from app.models.user import User
+from app.models.vaccine import VaccineMaster
 from app.schemas.auth import MeResponse, PHCOut, TokenPair, UserOut
+from app.schemas.core import ContainerOut, InventoryRecordOut, StorageRequirementOut, VaccineOut
 from app.services.access import assigned_phcs
 
 
@@ -45,4 +49,76 @@ def to_token_pair(
         expires_in=expires_in,
         must_change_password=user.must_change_password,
         user=to_user_out(user),
+    )
+
+
+def to_vaccine_out(vaccine: VaccineMaster) -> VaccineOut:
+    req = (
+        StorageRequirementOut.model_validate(vaccine.storage_requirement)
+        if vaccine.storage_requirement is not None
+        else None
+    )
+    return VaccineOut(
+        id=vaccine.id,
+        code=vaccine.code,
+        name=vaccine.name,
+        category=vaccine.category,
+        manufacturer=vaccine.manufacturer,
+        doses_per_vial=vaccine.doses_per_vial,
+        is_freeze_sensitive=vaccine.is_freeze_sensitive,
+        is_heat_sensitive=vaccine.is_heat_sensitive,
+        is_active=vaccine.is_active,
+        storage_requirement=req,
+    )
+
+
+def to_container_out(container: Container) -> ContainerOut:
+    return ContainerOut(
+        id=container.id,
+        phc_id=container.phc_id,
+        phc_code=container.phc.code,
+        phc_name=container.phc.name,
+        container_code=container.container_code,
+        name=container.name,
+        container_type=container.container_type,
+        capacity_liters=container.capacity_liters,
+        status=container.status,
+        notes=container.notes,
+        created_at=container.created_at,
+        updated_at=container.updated_at,
+    )
+
+
+def to_inventory_out(record: ContainerVaccineRecord) -> InventoryRecordOut:
+    vaccine = record.batch.vaccine
+    req = vaccine.storage_requirement
+    return InventoryRecordOut(
+        id=record.id,
+        phc_id=record.phc_id,
+        phc_code=record.phc.code,
+        phc_name=record.phc.name,
+        container_id=record.container_id,
+        container_code=record.container.container_code,
+        container_name=record.container.name,
+        vaccine_id=vaccine.id,
+        vaccine_code=vaccine.code,
+        vaccine_name=vaccine.name,
+        vaccine_category=vaccine.category,
+        min_temp_c=req.min_temp_c if req else None,
+        max_temp_c=req.max_temp_c if req else None,
+        batch_id=record.batch_id,
+        batch_number=record.batch.batch_number,
+        manufacturing_date=record.batch.manufacturing_date,
+        expiry_date=record.batch.expiry_date,
+        received_date=record.batch.received_date,
+        quantity_doses=record.quantity_doses,
+        approval_status=record.approval_status,
+        submitted_by_id=record.submitted_by_id,
+        submitted_by_name=record.submitted_by.full_name,
+        reviewed_by_id=record.reviewed_by_id,
+        reviewed_by_name=record.reviewed_by.full_name if record.reviewed_by else None,
+        rejection_reason=record.rejection_reason,
+        notes=record.notes,
+        submitted_at=record.submitted_at,
+        reviewed_at=record.reviewed_at,
     )

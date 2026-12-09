@@ -6,6 +6,83 @@ export interface PHC {
   name: string;
   district: string;
   state: string;
+  address?: string | null;
+  contact_phone?: string | null;
+  is_active?: boolean;
+}
+
+export interface StorageRequirement {
+  id: string;
+  min_temp_c: number;
+  max_temp_c: number;
+  ideal_temp_c: number | null;
+  min_humidity_pct: number | null;
+  max_humidity_pct: number | null;
+  notes: string | null;
+}
+
+export interface Vaccine {
+  id: string;
+  code: string;
+  name: string;
+  category: string;
+  manufacturer: string | null;
+  doses_per_vial: number;
+  is_freeze_sensitive: boolean;
+  is_heat_sensitive: boolean;
+  is_active: boolean;
+  storage_requirement: StorageRequirement | null;
+}
+
+export type ContainerType = "ILR" | "DEEP_FREEZER" | "COLD_BOX" | "VACCINE_CARRIER";
+export type ContainerStatus = "ACTIVE" | "MAINTENANCE" | "OFFLINE" | "DECOMMISSIONED";
+
+export interface Container {
+  id: string;
+  phc_id: string;
+  phc_code: string;
+  phc_name: string;
+  container_code: string;
+  name: string;
+  container_type: ContainerType;
+  capacity_liters: number | null;
+  status: ContainerStatus;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type ApprovalStatus = "PENDING" | "APPROVED" | "REJECTED";
+
+export interface InventoryRecord {
+  id: string;
+  phc_id: string;
+  phc_code: string;
+  phc_name: string;
+  container_id: string;
+  container_code: string;
+  container_name: string;
+  vaccine_id: string;
+  vaccine_code: string;
+  vaccine_name: string;
+  vaccine_category: string;
+  min_temp_c: number | null;
+  max_temp_c: number | null;
+  batch_id: string;
+  batch_number: string;
+  manufacturing_date: string | null;
+  expiry_date: string;
+  received_date: string;
+  quantity_doses: number;
+  approval_status: ApprovalStatus;
+  submitted_by_id: string;
+  submitted_by_name: string;
+  reviewed_by_id: string | null;
+  reviewed_by_name: string | null;
+  rejection_reason: string | null;
+  notes: string | null;
+  submitted_at: string;
+  reviewed_at: string | null;
 }
 
 export interface User {
@@ -173,4 +250,73 @@ export async function changePassword(current: string, next: string): Promise<Tok
 
 export async function fetchMe(): Promise<MeResponse> {
   return apiRequest<MeResponse>("/auth/me");
+}
+
+export async function fetchPhcs(): Promise<PHC[]> {
+  return apiRequest<PHC[]>("/phcs");
+}
+
+export async function createPhc(payload: {
+  code: string;
+  name: string;
+  district: string;
+  state: string;
+  address?: string;
+  contact_phone?: string;
+}): Promise<PHC> {
+  return apiRequest<PHC>("/phcs", { method: "POST", body: JSON.stringify(payload) });
+}
+
+export async function fetchVaccines(): Promise<Vaccine[]> {
+  return apiRequest<Vaccine[]>("/vaccines");
+}
+
+export async function createVaccine(payload: {
+  code: string;
+  name: string;
+  category: string;
+  manufacturer?: string;
+  doses_per_vial: number;
+  is_freeze_sensitive: boolean;
+  is_heat_sensitive: boolean;
+  storage_requirement: {
+    min_temp_c: number;
+    max_temp_c: number;
+    ideal_temp_c?: number | null;
+    min_humidity_pct?: number | null;
+    max_humidity_pct?: number | null;
+    notes?: string;
+  };
+}): Promise<Vaccine> {
+  return apiRequest<Vaccine>("/vaccines", { method: "POST", body: JSON.stringify(payload) });
+}
+
+export async function fetchContainers(phcId?: string): Promise<Container[]> {
+  const qs = phcId ? `?phc_id=${encodeURIComponent(phcId)}` : "";
+  return apiRequest<Container[]>(`/containers${qs}`);
+}
+
+export async function createContainer(payload: {
+  phc_id: string;
+  container_code: string;
+  name: string;
+  container_type: ContainerType;
+  capacity_liters?: number | null;
+  status?: ContainerStatus;
+  notes?: string;
+}): Promise<Container> {
+  return apiRequest<Container>("/containers", { method: "POST", body: JSON.stringify(payload) });
+}
+
+export async function fetchInventory(params?: {
+  phc_id?: string;
+  approval_status?: ApprovalStatus;
+  search?: string;
+}): Promise<InventoryRecord[]> {
+  const sp = new URLSearchParams();
+  if (params?.phc_id) sp.set("phc_id", params.phc_id);
+  if (params?.approval_status) sp.set("approval_status", params.approval_status);
+  if (params?.search) sp.set("search", params.search);
+  const qs = sp.toString() ? `?${sp.toString()}` : "";
+  return apiRequest<InventoryRecord[]>(`/inventory${qs}`);
 }
