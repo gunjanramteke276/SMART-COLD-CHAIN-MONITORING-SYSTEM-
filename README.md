@@ -11,7 +11,7 @@ record of vaccine stock.
 | Phase | Scope | Status |
 | :--- | :--- | :--- |
 | 0 | Inspection and report | Completed |
-| 1 | Auth, users, PHCs (FastAPI + React) | Completed (MySQL run pending) |
+| 1 | Auth, users, PHCs (FastAPI + React) | Completed |
 | 2 | Database and core management | Completed |
 | 3 | Nurse portal | Completed |
 | 4 | Medical Officer portal and audit trail | Completed |
