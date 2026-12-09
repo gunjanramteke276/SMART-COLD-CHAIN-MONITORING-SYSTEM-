@@ -27,12 +27,7 @@ def api_telemetry_history():
     range_key = request.args.get("range", "24h").strip().lower()
     device_id = request.args.get("device_id")
     parsed_device_id = parse_int(device_id, "device_id", 1) if device_id else None
-    return jsonify(
-        TelemetryService.get_historical_telemetry(
-            range_key=range_key,
-            device_id=parsed_device_id,
-        )
-    )
+    return jsonify(TelemetryService.get_historical_telemetry(range_key=range_key, device_id=parsed_device_id))
 
 
 @telemetry_bp.route("/api/telemetry/simulate-step", methods=["POST"])
@@ -48,7 +43,7 @@ def api_simulate_step():
     if temp_scenario not in ("normal", "high", "low"):
         return jsonify({"success": False, "error": "temp_scenario must be 'normal', 'high', or 'low'."}), 400
 
-    packet = hardware_manager.generate_simulated_packet(
+    packet = TelemetryService.record_from_provider(
         door_override=door_override,
         temp_scenario=temp_scenario,
     )
@@ -84,19 +79,8 @@ def api_esp32_telemetry():
     if not isinstance(data, dict) or "temperature" not in data:
         return jsonify({"success": False, "error": "Invalid ESP32 payload schema. 'temperature' is required."}), 400
 
-    res = TelemetryService.ingest_telemetry(
-        temperature=data.get("temperature"),
-        humidity=data.get("humidity", 50.0),
-        pressure=data.get("pressure"),
-        battery_voltage=data.get("battery_voltage"),
-        battery_enabled=parse_bool(
-            data.get("battery_enabled"), default=data.get("battery_voltage") is not None
-        ),
-        door_status=data.get("door_status", "Closed"),
-        rtc_timestamp=data.get("rtc_timestamp"),
-        data_source="ESP32_HARDWARE",
-        device_uid=data.get("device_uid"),
-    )
+    from services.esp32_provider import ESP32TelemetryProvider
+    res = ESP32TelemetryProvider.ingest(data)
     return jsonify({
         "success": True,
         "message": "Telemetry received from ESP32.",

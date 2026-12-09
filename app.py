@@ -85,6 +85,9 @@ def create_app(config_name: str | None = None) -> Flask:
             from database.db import init_db
             init_db()
 
+    from services.esp32_provider import ESP32TelemetryProvider
+    TelemetryService.set_provider(ESP32TelemetryProvider())
+
     from services.mock_telemetry import start_mock_telemetry
     start_mock_telemetry(app)
 

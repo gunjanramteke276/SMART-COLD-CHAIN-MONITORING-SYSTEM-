@@ -2,7 +2,7 @@
 Telemetry, Hardware Status, Excursion Tracking, and 16x2 LCD Formatting Service.
 Single source of truth for DS18B20, AHT20, BMP280 (optional), DS3231 RTC, Door Sensor, and Buzzer logic.
 """
-from datetime import timedelta
+from typing import Protocol
 from flask import current_app
 from extensions import db
 from database.models import (
@@ -20,9 +20,43 @@ from services.audit_service import AuditService
 from services.validators import NotFoundError, ValidationError, parse_float
 
 
+class TelemetryProvider(Protocol):
+    """Pluggable sensor source contract (Mock today, ESP32 hardware later)."""
+
+    source_name: str
+
+    def generate_reading(
+        self,
+        previous: Telemetry | None,
+        door_override: bool | None = None,
+        temp_scenario: str = "normal",
+    ) -> dict:
+        """Return normalized temperature, humidity, pressure, battery, door_status, and rtc_timestamp."""
+
+    def backfill_history(self, device: Device, days: int = 30) -> int:
+        """Optionally backfill historical readings for the device."""
+
+
 class TelemetryService:
+    _provider: TelemetryProvider | None = None
+
+    @classmethod
+    def set_provider(cls, provider: TelemetryProvider | None):
+        """Swap the active telemetry provider (e.g. MockTelemetryProvider -> ESP32Provider)."""
+        cls._provider = provider
+
+    @classmethod
+    def get_provider(cls) -> TelemetryProvider:
+        if cls._provider is None:
+            from services.esp32_provider import ESP32TelemetryProvider
+            cls._provider = ESP32TelemetryProvider()
+        return cls._provider
+
     @staticmethod
-    def get_latest_reading(device_id: int | None = None, refrigerator_id: int | None = None) -> Telemetry | None:
+    def get_latest_reading(
+        device_id: int | None = None,
+        refrigerator_id: int | None = None,
+    ) -> Telemetry | None:
         query = Telemetry.query
         if device_id is not None:
             query = query.filter_by(device_id=device_id)
@@ -36,6 +70,55 @@ class TelemetryService:
         if device_id is not None:
             query = query.filter_by(device_id=device_id)
         return query.order_by(Telemetry.recorded_at.desc(), Telemetry.id.desc()).limit(limit).all()
+
+    @staticmethod
+    def get_telemetry_range(
+        device_id: int | None = None,
+        cutoff=None,
+        descending: bool = False,
+        limit: int | None = None,
+    ) -> list[Telemetry]:
+        query = Telemetry.query
+        if device_id is not None:
+            query = query.filter_by(device_id=device_id)
+        if cutoff is not None:
+            query = query.filter(Telemetry.recorded_at >= cutoff)
+        order = (
+            (Telemetry.recorded_at.desc(), Telemetry.id.desc())
+            if descending
+            else (Telemetry.recorded_at.asc(), Telemetry.id.asc())
+        )
+        query = query.order_by(*order)
+        if limit is not None:
+            query = query.limit(limit)
+        return query.all()
+
+    @classmethod
+    def record_from_provider(
+        cls,
+        door_override: bool | None = None,
+        temp_scenario: str = "normal",
+        device_id: int | None = None,
+    ) -> dict | None:
+        """Pull one reading from the active TelemetryProvider and ingest it."""
+        device = db.session.get(Device, device_id) if device_id else cls.get_default_device()
+        if cls.is_esp32_connected(device) and door_override is None and temp_scenario == "normal":
+            return None
+
+        provider = cls.get_provider()
+        previous = cls.get_latest_reading(device_id=device.id)
+        packet = provider.generate_reading(
+            previous,
+            door_override=door_override,
+            temp_scenario=temp_scenario,
+        )
+        source = getattr(provider, "source_name", "MOCK")
+        result = cls.ingest_telemetry(
+            **packet,
+            data_source=source,
+            device_uid=device.device_uid,
+        )
+        return result["packet"]
 
     @staticmethod
     def get_default_device() -> Device:
@@ -73,101 +156,6 @@ class TelemetryService:
     @staticmethod
     def compute_buzzer_active(temp_c: float, door_status: str, min_c: float = 2.0, max_c: float = 8.0) -> bool:
         return temp_c > max_c or temp_c < min_c or door_status == "Open"
-
-    @staticmethod
-    def get_telemetry_range(
-        device_id: int | None = None,
-        cutoff=None,
-        descending: bool = False,
-        limit: int | None = None,
-    ) -> list[Telemetry]:
-        query = Telemetry.query
-        if device_id is not None:
-            query = query.filter_by(device_id=device_id)
-        if cutoff is not None:
-            query = query.filter(Telemetry.recorded_at >= cutoff)
-        ordering = (
-            (Telemetry.recorded_at.desc(), Telemetry.id.desc())
-            if descending
-            else (Telemetry.recorded_at.asc(), Telemetry.id.asc())
-        )
-        query = query.order_by(*ordering)
-        if limit is not None:
-            query = query.limit(limit)
-        return query.all()
-
-    @staticmethod
-    def get_historical_telemetry(range_key: str = "24h", device_id: int | None = None) -> dict:
-        from services.mock_telemetry import MockTelemetryService
-
-        range_map = {
-            "24h": timedelta(hours=24),
-            "7d": timedelta(days=7),
-            "30d": timedelta(days=30),
-        }
-        if range_key not in range_map:
-            raise ValidationError("range must be one of '24h', '7d', or '30d'.")
-
-        device = db.session.get(Device, device_id) if device_id else TelemetryService.get_default_device()
-        if not device:
-            raise NotFoundError("Device not found.")
-
-        latest = Telemetry.query.filter_by(device_id=device.id).order_by(
-            Telemetry.recorded_at.desc(), Telemetry.id.desc()
-        ).first()
-        # Avoid fabricating history for a device that has already supplied hardware telemetry.
-        if not latest or latest.data_source != "ESP32_HARDWARE":
-            MockTelemetryService.backfill_historical_data(days=30, device_id=device.id)
-
-        cutoff = current_ts() - range_map[range_key]
-        rows = TelemetryService.get_telemetry_range(
-            device_id=device.id,
-            cutoff=cutoff,
-            descending=False,
-        )
-
-        max_points = 120
-        if len(rows) > max_points:
-            step = len(rows) / max_points
-            rows = [rows[int(i * step)] for i in range(max_points - 1)] + [rows[-1]]
-
-        label_fmt = "%H:%M" if range_key == "24h" else "%b %d %H:%M"
-        items = [
-            {
-                "id": row.id,
-                "recorded_at": row.recorded_at.strftime("%Y-%m-%d %H:%M:%S"),
-                "label": row.recorded_at.strftime(label_fmt),
-                "temperature": row.temperature,
-                "humidity": row.humidity,
-                "pressure": row.pressure,
-                "pressure_enabled": bool(row.pressure_enabled),
-                "data_source": row.data_source,
-            }
-            for row in rows
-        ]
-
-        def stats(values):
-            if not values:
-                return {"min": None, "max": None, "avg": None}
-            return {
-                "min": round(min(values), 2),
-                "max": round(max(values), 2),
-                "avg": round(sum(values) / len(values), 2),
-            }
-
-        return {
-            "success": True,
-            "range": range_key,
-            "device_uid": device.device_uid,
-            "bmp280_enabled": bool(device.bmp280_enabled),
-            "count": len(items),
-            "items": items,
-            "summary": {
-                "temperature": stats([row.temperature for row in rows if row.temperature is not None]),
-                "humidity": stats([row.humidity for row in rows if row.humidity is not None]),
-                "pressure": stats([row.pressure for row in rows if row.pressure is not None]),
-            },
-        }
 
     @staticmethod
     def generate_lcd_preview(latest: dict | Telemetry | None) -> dict:
@@ -421,11 +409,17 @@ class TelemetryService:
 
         if parsed_battery is not None and parsed_battery < 3.65:
             AlertService.create_alert(
-                device_id=device.id, refrigerator_id=refrigerator.id,
-                alert_type="LOW_BATTERY", severity="Warning",
-                message=f"Low Battery Alert: device battery is {parsed_battery}V.",
-                temperature_at_trigger=temp, buzzer_triggered=False,
-                rtc_timestamp=rtc_str, cooldown_seconds=300, commit=False,
+                device_id=device.id,
+                refrigerator_id=refrigerator.id,
+                excursion_id=excursion_id,
+                alert_type="LOW_BATTERY",
+                severity="Warning",
+                message=f"Low Battery Alert: Supply voltage dropped to {parsed_battery:.2f}V (below 3.65V).",
+                temperature_at_trigger=temp,
+                buzzer_triggered=False,
+                rtc_timestamp=rtc_str,
+                cooldown_seconds=300,
+                commit=False,
             )
 
         if data_source == "ESP32_HARDWARE":
@@ -445,7 +439,8 @@ class TelemetryService:
     def get_live_dashboard_payload(device_id: int | None = None) -> dict:
         device = db.session.get(Device, device_id) if device_id else TelemetryService.get_default_device()
         AlertService.evaluate_device_offline(
-            device, timeout_seconds=current_app.config.get("ESP32_HEARTBEAT_TIMEOUT_SEC", 20)
+            device,
+            timeout_seconds=current_app.config.get("ESP32_HEARTBEAT_TIMEOUT_SEC", 20),
         )
         latest = (
             Telemetry.query.filter_by(device_id=device.id).order_by(Telemetry.id.desc()).first()
@@ -489,5 +484,76 @@ class TelemetryService:
                 "bmp280_enabled": bool(device.bmp280_enabled),
                 "battery_enabled": False,
                 "data_mode": "LIVE ESP32 HARDWARE" if is_online else "SIMULATED SENSORS (FALLBACK)",
+            },
+        }
+
+    @staticmethod
+    def get_historical_telemetry(range_key: str = "24h", device_id: int | None = None) -> dict:
+        from datetime import datetime, timedelta
+
+        range_map = {
+            "24h": timedelta(hours=24),
+            "7d": timedelta(days=7),
+            "30d": timedelta(days=30),
+        }
+        if range_key not in range_map:
+            raise ValidationError("range must be one of '24h', '7d', or '30d'.")
+
+        device = db.session.get(Device, device_id) if device_id else TelemetryService.get_default_device()
+        if not device:
+            raise NotFoundError("Device not found.")
+
+        provider = TelemetryService.get_provider()
+        if hasattr(provider, "backfill_history"):
+            provider.backfill_history(device, days=30)
+
+        cutoff = datetime.now() - range_map[range_key]
+        rows = TelemetryService.get_telemetry_range(device_id=device.id, cutoff=cutoff, descending=False)
+
+        # Downsample if there are many points so charts stay responsive
+        max_points = 120
+        if len(rows) > max_points:
+            step = len(rows) / max_points
+            rows = [rows[int(i * step)] for i in range(max_points - 1)] + [rows[-1]]
+
+        label_fmt = "%H:%M" if range_key == "24h" else "%b %d %H:%M"
+        items = [
+            {
+                "id": r.id,
+                "recorded_at": r.recorded_at.strftime("%Y-%m-%d %H:%M:%S"),
+                "label": r.recorded_at.strftime(label_fmt),
+                "temperature": r.temperature,
+                "humidity": r.humidity,
+                "pressure": r.pressure,
+                "pressure_enabled": bool(r.pressure_enabled),
+                "data_source": r.data_source,
+            }
+            for r in rows
+        ]
+
+        temps = [r.temperature for r in rows if r.temperature is not None]
+        hums = [r.humidity for r in rows if r.humidity is not None]
+        press = [r.pressure for r in rows if r.pressure is not None]
+
+        def _stats(vals):
+            if not vals:
+                return {"min": None, "max": None, "avg": None}
+            return {
+                "min": round(min(vals), 2),
+                "max": round(max(vals), 2),
+                "avg": round(sum(vals) / len(vals), 2),
+            }
+
+        return {
+            "success": True,
+            "range": range_key,
+            "device_uid": device.device_uid,
+            "bmp280_enabled": bool(device.bmp280_enabled),
+            "count": len(items),
+            "items": items,
+            "summary": {
+                "temperature": _stats(temps),
+                "humidity": _stats(hums),
+                "pressure": _stats(press),
             },
         }

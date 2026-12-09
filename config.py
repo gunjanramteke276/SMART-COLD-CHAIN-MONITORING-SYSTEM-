@@ -55,7 +55,7 @@ class BaseConfig:
 
 class DevelopmentConfig(BaseConfig):
     DEBUG = os.environ.get("FLASK_DEBUG", "True").lower() in ("1", "true", "yes")
-    MOCK_TELEMETRY_ENABLED = os.environ.get("MOCK_TELEMETRY_ENABLED", "1").lower() in ("1", "true", "yes")
+    MOCK_TELEMETRY_ENABLED = os.environ.get("MOCK_TELEMETRY_ENABLED", "0").lower() in ("1", "true", "yes")
 
 
 class TestingConfig(BaseConfig):
