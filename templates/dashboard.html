@@ -44,6 +44,33 @@
             <div class="panel-heading"><div><span class="section-kicker">ENVIRONMENT</span><h2>Temperature history</h2></div><span class="badge-tag badge-info">Safe band · 2°C–8°C</span></div>
             <div class="chart-wrap"><canvas id="simpleTempChart"></canvas></div>
         </article>
+        <article class="card dashboard-panel historical-panel" id="historicalTrendsPanel">
+            <div class="panel-heading historical-heading">
+                <div>
+                    <span class="section-kicker">HISTORICAL TELEMETRY</span>
+                    <h2>Temperature, humidity &amp; pressure trends</h2>
+                </div>
+                <div class="history-range-group" role="group" aria-label="Historical time range">
+                    <button type="button" class="history-range-btn active" data-history-range="24h">Last 24 hours</button>
+                    <button type="button" class="history-range-btn" data-history-range="7d">Last 7 days</button>
+                    <button type="button" class="history-range-btn" data-history-range="30d">Last 30 days</button>
+                </div>
+            </div>
+            <div class="historical-charts-grid">
+                <div class="historical-chart-card">
+                    <div class="historical-chart-meta"><strong><i class="fa-solid fa-temperature-half"></i> Temperature (°C)</strong><span id="histTempStats">Min — · Avg — · Max —</span></div>
+                    <div class="chart-wrap chart-wrap-sm"><canvas id="histTempChart"></canvas></div>
+                </div>
+                <div class="historical-chart-card">
+                    <div class="historical-chart-meta"><strong><i class="fa-solid fa-droplet"></i> Humidity (%)</strong><span id="histHumidityStats">Min — · Avg — · Max —</span></div>
+                    <div class="chart-wrap chart-wrap-sm"><canvas id="histHumidityChart"></canvas></div>
+                </div>
+                <div class="historical-chart-card">
+                    <div class="historical-chart-meta"><strong><i class="fa-solid fa-gauge-high"></i> Pressure (hPa)</strong><span id="histPressureStats">Min — · Avg — · Max —</span></div>
+                    <div class="chart-wrap chart-wrap-sm"><canvas id="histPressureChart"></canvas></div>
+                </div>
+            </div>
+        </article>
         <article class="card dashboard-panel readings-panel">
             <div class="panel-heading"><div><span class="section-kicker">TELEMETRY</span><h2>Recent sensor readings</h2></div><a href="{{ url_for('views.sensors') }}" class="text-link">Sensor details <i class="fa-solid fa-arrow-right"></i></a></div>
             <div class="table-responsive">
@@ -84,4 +111,8 @@
         </article>
     </aside>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/historical_charts.js') }}"></script>
 {% endblock %}

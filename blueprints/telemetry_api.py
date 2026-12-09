@@ -21,6 +21,20 @@ def api_live_telemetry():
     return jsonify(TelemetryService.get_live_dashboard_payload(parsed_device_id))
 
 
+@telemetry_bp.route("/api/telemetry/history", methods=["GET"])
+@login_required
+def api_telemetry_history():
+    range_key = request.args.get("range", "24h").strip().lower()
+    device_id = request.args.get("device_id")
+    parsed_device_id = parse_int(device_id, "device_id", 1) if device_id else None
+    return jsonify(
+        TelemetryService.get_historical_telemetry(
+            range_key=range_key,
+            device_id=parsed_device_id,
+        )
+    )
+
+
 @telemetry_bp.route("/api/telemetry/simulate-step", methods=["POST"])
 @login_required
 def api_simulate_step():
