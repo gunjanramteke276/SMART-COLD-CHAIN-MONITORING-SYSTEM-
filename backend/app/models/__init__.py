@@ -1,5 +1,14 @@
 """Import every model so Alembic and create_all see the full schema."""
 
+from app.models.alert import (
+    Alert,
+    AlertSeverity,
+    AlertStatus,
+    AlertType,
+    PrecautionaryAction,
+    RiskAssessment,
+    RiskLevel,
+)
 from app.models.audit import AuditLog
 from app.models.container import Container, ContainerStatus, ContainerType
 from app.models.inventory import ApprovalStatus, ContainerVaccineRecord, VaccineBatch
@@ -11,6 +20,10 @@ from app.models.user import Role, User, UserPHCAssignment
 from app.models.vaccine import VaccineMaster, VaccineStorageRequirement
 
 __all__ = [
+    "Alert",
+    "AlertSeverity",
+    "AlertStatus",
+    "AlertType",
     "ApprovalStatus",
     "AuditLog",
     "Container",
@@ -19,7 +32,10 @@ __all__ = [
     "ContainerVaccineRecord",
     "MLPrediction",
     "PHC",
+    "PrecautionaryAction",
     "RefreshToken",
+    "RiskAssessment",
+    "RiskLevel",
     "Role",
     "SensorDevice",
     "SensorReading",

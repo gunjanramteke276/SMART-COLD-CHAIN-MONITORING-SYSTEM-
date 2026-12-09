@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext";
 import { RequireAuth, RequireRole } from "./auth/RequireAuth";
 import { AddVaccineEntryPage } from "./pages/AddVaccineEntryPage";
+import { AlertsPage } from "./pages/AlertsPage";
 import { AnalyticsPage } from "./pages/AnalyticsPage";
 import { ChangePasswordPage } from "./pages/ChangePasswordPage";
 import { ContainersPage } from "./pages/ContainersPage";
@@ -29,6 +30,14 @@ export default function App() {
             element={
               <RequireAuth>
                 <DashboardPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/alerts"
+            element={
+              <RequireAuth>
+                <AlertsPage />
               </RequireAuth>
             }
           />

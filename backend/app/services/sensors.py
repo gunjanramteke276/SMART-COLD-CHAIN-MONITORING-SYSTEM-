@@ -13,6 +13,7 @@ from app.models.container import Container, ContainerStatus, ContainerType
 from app.models.sensor import SensorDevice, SensorReading, SensorSourceType
 from app.schemas.core import SensorDeviceCreateRequest, SensorReadingCreateRequest
 from app.services.access import assigned_phc_ids, user_has_phc
+from app.services.alerts import evaluate_reading
 
 
 def list_sensor_devices_for_user(db: Session, user_id: str, *, phc_id: str | None = None) -> list[SensorDevice]:
@@ -82,6 +83,7 @@ def record_sensor_reading(db: Session, user_id: str, payload: SensorReadingCreat
     db.add(reading)
     db.commit()
     db.refresh(reading)
+    evaluate_reading(db, reading)
     return reading
 
 
@@ -262,4 +264,6 @@ def generate_simulated_readings(
         device.last_seen_at = now
 
     db.commit()
+    for reading in created:
+        evaluate_reading(db, reading)
     return created

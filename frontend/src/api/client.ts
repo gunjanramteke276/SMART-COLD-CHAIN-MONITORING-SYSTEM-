@@ -152,6 +152,59 @@ export interface MLPrediction {
   predicted_at: string;
 }
 
+export type AlertType =
+  | "TEMPERATURE_HIGH"
+  | "TEMPERATURE_LOW"
+  | "DOOR_OPEN"
+  | "POWER_LOSS"
+  | "SENSOR_OFFLINE";
+export type AlertSeverity = "WARNING" | "CRITICAL";
+export type AlertStatus = "OPEN" | "ACKNOWLEDGED";
+export type RiskLevel = "LOW" | "MODERATE" | "HIGH" | "CRITICAL";
+
+export interface PrecautionaryAction {
+  id: string;
+  alert_id: string;
+  action_code: string;
+  instruction: string;
+  is_done: boolean;
+  done_at: string | null;
+  done_by_name: string | null;
+  created_at: string;
+}
+
+export interface Alert {
+  id: string;
+  phc_id: string;
+  phc_code: string;
+  phc_name: string;
+  container_id: string;
+  container_code: string;
+  container_name: string;
+  alert_type: AlertType;
+  severity: AlertSeverity;
+  status: AlertStatus;
+  message: string;
+  reading_id: string | null;
+  opened_at: string;
+  acknowledged_at: string | null;
+  acknowledged_by_name: string | null;
+  actions: PrecautionaryAction[];
+}
+
+export interface RiskAssessment {
+  id: string;
+  phc_id: string;
+  phc_code: string;
+  container_id: string;
+  container_code: string;
+  container_name: string;
+  score: number;
+  level: RiskLevel;
+  reasons: string[];
+  created_at: string;
+}
+
 export interface User {
   id: string;
   employee_code: string;
@@ -486,4 +539,39 @@ export async function runPredictions(horizonMinutes = 60): Promise<MLPrediction[
   return apiRequest<MLPrediction[]>(`/predictions/run?horizon_minutes=${horizonMinutes}`, {
     method: "POST",
   });
+}
+
+export async function fetchAlerts(params?: {
+  phc_id?: string;
+  container_id?: string;
+  status?: AlertStatus;
+  severity?: AlertSeverity;
+}): Promise<Alert[]> {
+  const sp = new URLSearchParams();
+  if (params?.phc_id) sp.set("phc_id", params.phc_id);
+  if (params?.container_id) sp.set("container_id", params.container_id);
+  if (params?.status) sp.set("status", params.status);
+  if (params?.severity) sp.set("severity", params.severity);
+  const qs = sp.toString() ? `?${sp.toString()}` : "";
+  return apiRequest<Alert[]>(`/alerts${qs}`);
+}
+
+export async function acknowledgeAlert(alertId: string): Promise<Alert> {
+  return apiRequest<Alert>(`/alerts/${encodeURIComponent(alertId)}/acknowledge`, { method: "POST" });
+}
+
+export async function completePrecautionaryAction(actionId: string): Promise<PrecautionaryAction> {
+  return apiRequest<PrecautionaryAction>(`/actions/${encodeURIComponent(actionId)}/complete`, {
+    method: "POST",
+  });
+}
+
+export async function evaluateAlerts(phcId?: string): Promise<RiskAssessment[]> {
+  const qs = phcId ? `?phc_id=${encodeURIComponent(phcId)}` : "";
+  return apiRequest<RiskAssessment[]>(`/alerts/evaluate${qs}`, { method: "POST" });
+}
+
+export async function fetchRisk(phcId?: string): Promise<RiskAssessment[]> {
+  const qs = phcId ? `?phc_id=${encodeURIComponent(phcId)}` : "";
+  return apiRequest<RiskAssessment[]>(`/risk${qs}`);
 }

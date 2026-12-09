@@ -2,6 +2,7 @@
 
 from sqlalchemy.orm import Session
 
+from app.models.alert import Alert, PrecautionaryAction, RiskAssessment
 from app.models.audit import AuditLog
 from app.models.container import Container
 from app.models.inventory import ContainerVaccineRecord
@@ -11,11 +12,16 @@ from app.models.sensor import SensorDevice, SensorReading
 from app.models.user import User
 from app.models.vaccine import VaccineMaster
 from app.schemas.auth import MeResponse, PHCOut, TokenPair, UserOut
+import json
+
 from app.schemas.core import (
+    AlertOut,
     AuditLogOut,
     ContainerOut,
     InventoryRecordOut,
     MLPredictionOut,
+    PrecautionaryActionOut,
+    RiskAssessmentOut,
     SensorDeviceOut,
     SensorReadingOut,
     StorageRequirementOut,
@@ -179,6 +185,59 @@ def to_sensor_reading_out(reading: SensorReading) -> SensorReadingOut:
         power_on=reading.power_on,
         is_simulated=reading.is_simulated,
         recorded_at=reading.recorded_at,
+    )
+
+
+def to_action_out(action: PrecautionaryAction) -> PrecautionaryActionOut:
+    return PrecautionaryActionOut(
+        id=action.id,
+        alert_id=action.alert_id,
+        action_code=action.action_code,
+        instruction=action.instruction,
+        is_done=action.is_done,
+        done_at=action.done_at,
+        done_by_name=action.done_by.full_name if action.done_by else None,
+        created_at=action.created_at,
+    )
+
+
+def to_alert_out(alert: Alert) -> AlertOut:
+    return AlertOut(
+        id=alert.id,
+        phc_id=alert.phc_id,
+        phc_code=alert.phc.code,
+        phc_name=alert.phc.name,
+        container_id=alert.container_id,
+        container_code=alert.container.container_code,
+        container_name=alert.container.name,
+        alert_type=alert.alert_type,
+        severity=alert.severity,
+        status=alert.status,
+        message=alert.message,
+        reading_id=alert.reading_id,
+        opened_at=alert.opened_at,
+        acknowledged_at=alert.acknowledged_at,
+        acknowledged_by_name=alert.acknowledged_by.full_name if alert.acknowledged_by else None,
+        actions=[to_action_out(action) for action in alert.actions],
+    )
+
+
+def to_risk_out(assessment: RiskAssessment) -> RiskAssessmentOut:
+    try:
+        reasons = json.loads(assessment.reasons or "[]")
+    except ValueError:
+        reasons = []
+    return RiskAssessmentOut(
+        id=assessment.id,
+        phc_id=assessment.phc_id,
+        phc_code=assessment.phc.code,
+        container_id=assessment.container_id,
+        container_code=assessment.container.container_code,
+        container_name=assessment.container.name,
+        score=assessment.score,
+        level=assessment.level,
+        reasons=reasons,
+        created_at=assessment.created_at,
     )
 
 

@@ -4,6 +4,7 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.models.alert import AlertSeverity, AlertStatus, AlertType, RiskLevel
 from app.models.container import ContainerStatus, ContainerType
 from app.models.inventory import ApprovalStatus
 from app.models.sensor import SensorSourceType
@@ -292,6 +293,49 @@ class InventoryRecordOut(BaseModel):
     notes: str | None = None
     submitted_at: datetime
     reviewed_at: datetime | None = None
+
+
+class PrecautionaryActionOut(BaseModel):
+    id: str
+    alert_id: str
+    action_code: str
+    instruction: str
+    is_done: bool
+    done_at: datetime | None = None
+    done_by_name: str | None = None
+    created_at: datetime
+
+
+class AlertOut(BaseModel):
+    id: str
+    phc_id: str
+    phc_code: str
+    phc_name: str
+    container_id: str
+    container_code: str
+    container_name: str
+    alert_type: AlertType
+    severity: AlertSeverity
+    status: AlertStatus
+    message: str
+    reading_id: str | None = None
+    opened_at: datetime
+    acknowledged_at: datetime | None = None
+    acknowledged_by_name: str | None = None
+    actions: list[PrecautionaryActionOut] = Field(default_factory=list)
+
+
+class RiskAssessmentOut(BaseModel):
+    id: str
+    phc_id: str
+    phc_code: str
+    container_id: str
+    container_code: str
+    container_name: str
+    score: int
+    level: RiskLevel
+    reasons: list[str] = Field(default_factory=list)
+    created_at: datetime
 
 
 class InventorySummaryOut(BaseModel):

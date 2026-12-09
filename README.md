@@ -6,6 +6,62 @@ record of vaccine stock.
 
 ---
 
+## Progress tracker
+
+| Phase | Scope | Status |
+| :--- | :--- | :--- |
+| 0 | Inspection and report | Completed |
+| 1 | Auth, users, PHCs (FastAPI + React) | Completed (MySQL run pending) |
+| 2 | Database and core management | Completed |
+| 3 | Nurse portal | Completed |
+| 4 | Medical Officer portal and audit trail | Completed |
+| 5 | Sensor data and monitoring | Completed |
+| 6 | AI/ML prediction engine | Completed |
+| 7 | Alerts, risk and precautionary actions | Completed |
+| 8 | Reports and exports | Not started |
+| 9 | (later phase) | Not started |
+| 10 | (later phase) | Not started |
+| 11 | ESP32 hardware | Not started |
+
+---
+
+## Phase 7: Alerts, risk and precautionary actions
+
+The alert engine is rule-based. It uses no machine learning and no generative
+AI. Each new sensor reading is checked against fixed limits.
+
+| Rule | Alert | Severity |
+| :--- | :--- | :--- |
+| Temperature above the safe band | `TEMPERATURE_HIGH` | WARNING, or CRITICAL when far above |
+| Temperature below the safe band | `TEMPERATURE_LOW` | WARNING, or CRITICAL when far below |
+| Door open | `DOOR_OPEN` | WARNING |
+| No power | `POWER_LOSS` | CRITICAL |
+| No data for 30 minutes | `SENSOR_OFFLINE` | WARNING |
+
+The safe band is 2 °C to 8 °C for a refrigerator and -25 °C to -15 °C for a
+deep freezer. When approved vaccine stock sits in the container, the band tightens
+to the strictest stored vaccine range.
+
+One alert stays open per container and type. A person must acknowledge it. Each
+alert gets a fixed checklist of precautionary actions. Any user assigned to the
+PHC can tick an action as done.
+
+The risk score runs from 0 to 100. Open alerts, a temperature outside the band, an
+open door, no power and a silent sensor add points. The reasons are shown on the
+page. The score is not a prediction.
+
+### Phase 7 API
+
+- `GET /api/alerts` (filters: `phc_id`, `container_id`, `status`, `severity`)
+- `GET /api/alerts/{id}`, `POST /api/alerts/{id}/acknowledge`
+- `GET /api/alerts/{id}/actions`, `POST /api/actions/{id}/complete`
+- `POST /api/alerts/evaluate` (Medical Officer only; writes the risk scores)
+- `GET /api/risk`, `GET /api/risk/{container_id}`
+
+Open `http://127.0.0.1:5173/alerts` to see the page. Both roles can use it.
+
+---
+
 ## Phase 1 stack (in progress)
 
 Phase 1 adds a new API and web client next to the Flask app. The Flask app stays
