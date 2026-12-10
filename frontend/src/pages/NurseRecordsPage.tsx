@@ -84,7 +84,7 @@ export function NurseRecordsPage({ mode }: { mode: "all" | "pending" }) {
     <AppShell>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Phase 3 · Nurse Portal</p>
+          <p className="eyebrow">Nurse Portal</p>
           <h1>{mode === "pending" ? "Pending Entries" : "My Vaccine Records"}</h1>
           <p className="muted">
             {mode === "pending"

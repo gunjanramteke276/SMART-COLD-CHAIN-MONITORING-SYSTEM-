@@ -33,7 +33,7 @@ export function NurseDashboardPage() {
     <AppShell>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Phase 3 · Nurse Portal</p>
+          <p className="eyebrow">Nurse Portal</p>
           <h1>Welcome, {firstName}</h1>
           <p className="muted">
             {primaryPhc ? `${primaryPhc.code} — ${primaryPhc.name}` : "Assigned Primary Health Centre"}

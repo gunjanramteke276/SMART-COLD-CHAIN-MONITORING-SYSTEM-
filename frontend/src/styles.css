@@ -440,6 +440,83 @@ code {
   gap: 14px;
 }
 
+.live-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 16px;
+}
+
+.live-card {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.live-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.live-card-head h2 {
+  margin-top: 4px;
+}
+
+.live-card-head p {
+  margin-top: 2px;
+  font-size: 12.5px;
+}
+
+.live-card-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.live-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.metric .stat-value {
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+.live-card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.live-card-link {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.live-card-link:hover {
+  text-decoration: underline;
+}
+
 .phc-card {
   border: 1px solid var(--line);
   border-radius: 12px;

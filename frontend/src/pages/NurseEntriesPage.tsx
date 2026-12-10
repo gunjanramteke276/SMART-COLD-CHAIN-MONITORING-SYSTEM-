@@ -113,7 +113,7 @@ export function NurseEntriesPage() {
     <AppShell>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Phase 4 · Medical Officer Portal</p>
+          <p className="eyebrow">Medical Officer Portal</p>
           <h1>Nurse Entry Management</h1>
           <p className="muted">Review, correct, approve, or reject nurse vaccine submissions. All changes are audited.</p>
         </div>

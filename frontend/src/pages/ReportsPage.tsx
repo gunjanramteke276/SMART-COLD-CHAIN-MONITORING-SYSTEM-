@@ -86,7 +86,7 @@ export function ReportsPage() {
     <AppShell>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Phase 8 · Reports and exports</p>
+          <p className="eyebrow">Reports and exports</p>
           <h1>Reports</h1>
           <p className="muted">
             Build a report for your assigned PHCs, then download it as CSV or PDF. Each download is

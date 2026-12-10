@@ -68,7 +68,7 @@ export function PhcsPage() {
     <AppShell>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Phase 2 · Core management</p>
+          <p className="eyebrow">Core management</p>
           <h1>Primary Health Centres</h1>
           <p className="muted">PHCs assigned to your account. Cross-PHC access is blocked by the server.</p>
         </div>

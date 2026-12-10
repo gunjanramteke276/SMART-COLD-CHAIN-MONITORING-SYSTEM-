@@ -80,7 +80,7 @@ export function VaccineCataloguePage() {
     <AppShell>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Phase 2 · Core management</p>
+          <p className="eyebrow">Core management</p>
           <h1>Vaccine Master Catalogue</h1>
           <p className="muted">Standardized vaccine definitions and required cold-chain temperature ranges.</p>
         </div>

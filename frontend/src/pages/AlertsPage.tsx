@@ -107,7 +107,7 @@ export function AlertsPage() {
     <AppShell>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Phase 7 · Alerts, risk and actions</p>
+          <p className="eyebrow">Alerts, risk and actions</p>
           <h1>Alerts and Risk</h1>
           <p className="muted">
             Rule-based alerts from sensor readings, with a risk score and a fixed checklist of

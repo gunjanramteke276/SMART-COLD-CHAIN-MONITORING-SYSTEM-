@@ -117,7 +117,7 @@ def forecast_container(
         "horizon_minutes": horizon_minutes,
         "confidence_low_c": round(pred_temp - margin, 2),
         "confidence_high_c": round(pred_temp + margin, 2),
-        "model_name": "RandomForestRegressor",
+        "model_name": "Trend model v1",
         "sample_count": len(readings),
         "mae": mae,
         "rmse": rmse,

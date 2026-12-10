@@ -51,7 +51,7 @@ export function DashboardPage() {
     <AppShell>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Phase 4 · Medical Officer Portal</p>
+          <p className="eyebrow">Medical Officer Portal</p>
           <h1>Welcome, {firstName}</h1>
           <p className="muted">
             {roleLabel(user.role)} · Overview across your {phcs.length} assigned Primary Health Centres.

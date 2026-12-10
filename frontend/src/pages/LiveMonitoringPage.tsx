@@ -60,7 +60,7 @@ export function LiveMonitoringPage() {
     <AppShell>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Phase 5 · Sensor monitoring</p>
+          <p className="eyebrow">Sensor monitoring</p>
           <h1>Live Monitoring</h1>
           <p className="muted">
             Real-time temperature, humidity, and connectivity across assigned cold-chain units.
@@ -107,28 +107,35 @@ export function LiveMonitoringPage() {
           <p className="muted">No active containers found for your assigned PHCs.</p>
         </section>
       ) : (
-        <div className="phc-grid">
+        <div className="live-grid">
           {items.map((item) => (
-            <article key={item.container_id} className="card" style={{ display: "grid", gap: "10px" }}>
-              <div className="card-head">
+            <article key={item.container_id} className="card live-card">
+              <div className="live-card-head">
                 <div>
                   <span className="phc-code">{item.container_code}</span>
-                  <h2 style={{ marginTop: "4px" }}>{item.container_name}</h2>
+                  <h2>{item.container_name}</h2>
                   <p className="muted">
                     {item.phc_code} · {containerTypeLabel(item.container_type)}
                   </p>
                 </div>
-                <span className={`status-pill ${statusClass(item.storage_status)}`}>{item.storage_status}</span>
+                <div className="live-card-state">
+                  <span className={`status-pill ${statusClass(item.storage_status)}`}>
+                    {item.storage_status}
+                  </span>
+                  <span className={`status-pill ${item.is_online ? "active" : "offline"}`}>
+                    {item.is_online ? "Online" : "Offline"}
+                  </span>
+                </div>
               </div>
 
-              <div className="grid-2">
-                <div>
+              <div className="live-metrics">
+                <div className="metric">
                   <span className="stat-label">Temperature</span>
                   <strong className="stat-value">
                     {item.temperature_c != null ? `${item.temperature_c.toFixed(1)}°C` : "—"}
                   </strong>
                 </div>
-                <div>
+                <div className="metric">
                   <span className="stat-label">Humidity</span>
                   <strong className="stat-value">
                     {item.humidity_pct != null ? `${item.humidity_pct.toFixed(1)}%` : "—"}
@@ -136,19 +143,17 @@ export function LiveMonitoringPage() {
                 </div>
               </div>
 
-              <div className="muted" style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "6px" }}>
-                <span>
-                  Sensor: {item.device_code ?? "Unassigned"} ({item.is_online ? "Online" : "Offline"})
-                </span>
-                <span>{item.is_simulated ? "Simulated Data" : "Hardware"}</span>
+              <div className="live-card-foot">
+                <span>Sensor: {item.device_code ?? "Unassigned"}</span>
+                <span>{item.is_simulated ? "Simulated reading" : "Hardware reading"}</span>
               </div>
 
-              <div className="muted" style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "6px" }}>
+              <div className="live-card-foot">
                 <span>
                   Updated:{" "}
                   {item.last_updated_at ? new Date(item.last_updated_at).toLocaleString() : "No readings yet"}
                 </span>
-                <Link to={`/analytics/temperature?container=${item.container_id}`} className="muted">
+                <Link to={`/analytics/temperature?container=${item.container_id}`} className="live-card-link">
                   View trends →
                 </Link>
               </div>

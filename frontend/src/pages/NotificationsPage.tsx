@@ -128,7 +128,7 @@ export function NotificationsPage() {
     <AppShell>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Phase 9 · Notifications and escalation</p>
+          <p className="eyebrow">Notifications and escalation</p>
           <h1>Notifications</h1>
           <p className="muted">
             A new alert goes to the nurses of the PHC. After 30 minutes a reminder goes to the

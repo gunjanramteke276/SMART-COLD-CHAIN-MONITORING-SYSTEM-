@@ -107,7 +107,7 @@ export function AddVaccineEntryPage() {
     <AppShell>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Phase 3 · Nurse Portal</p>
+          <p className="eyebrow">Nurse Portal</p>
           <h1>Add Vaccine Entry</h1>
           <p className="muted">
             Entries are saved as Pending until reviewed and approved by a Medical Officer.

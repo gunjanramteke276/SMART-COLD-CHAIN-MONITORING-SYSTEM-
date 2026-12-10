@@ -86,7 +86,7 @@ export function AnalyticsPage({ metric }: { metric: "temperature" | "humidity" }
     <AppShell>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Phase 5 · Sensor analytics</p>
+          <p className="eyebrow">Sensor analytics</p>
           <h1>{isTemp ? "Temperature Analytics" : "Humidity Analytics"}</h1>
           <p className="muted">
             {isTemp

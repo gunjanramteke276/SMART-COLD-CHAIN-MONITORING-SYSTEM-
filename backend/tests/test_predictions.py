@@ -64,7 +64,7 @@ def test_ml_prediction_pipeline_and_isolation(client, seeded):
     preds = run_res.json()
     assert len(preds) == 1
     p = preds[0]
-    assert p["model_name"] == "RandomForestRegressor"
+    assert p["model_name"] == "Trend model v1"
     assert p["sample_count"] == 24
     assert p["mae"] is not None and p["mae"] >= 0.0
     assert p["rmse"] is not None and p["rmse"] >= 0.0

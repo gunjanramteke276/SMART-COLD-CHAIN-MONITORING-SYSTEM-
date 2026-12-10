@@ -42,7 +42,7 @@ export function PredictionsPage() {
         setSelectedContainer(data[0].container_id);
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to load ML predictions.");
+      setError(err instanceof ApiError ? err.message : "Failed to load the forecast.");
     } finally {
       setLoading(false);
     }
@@ -78,7 +78,7 @@ export function PredictionsPage() {
       await runPredictions(60);
       await load(phcFilter);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to run ML forecasting.");
+      setError(err instanceof ApiError ? err.message : "Failed to run the forecast.");
     } finally {
       setRunning(false);
     }
@@ -111,10 +111,11 @@ export function PredictionsPage() {
     <AppShell>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Phase 6 · AI/ML forecasting</p>
-          <h1>AI/ML Temperature Predictions</h1>
+          <p className="eyebrow">Temperature forecast</p>
+          <h1>Temperature Forecast</h1>
           <p className="muted">
-            RandomForest forecasts trained on historical readings. Actual sensor values and predicted values are shown separately.
+            A forecast model learns from past readings and estimates the temperature one hour ahead.
+            Real sensor values and forecast values are shown separately.
           </p>
         </div>
         <div className="head-actions">
@@ -132,7 +133,7 @@ export function PredictionsPage() {
             ))}
           </select>
           <button type="button" className="button primary" disabled={running} onClick={() => void handleRun()}>
-            {running ? "Running Model..." : "Run Forecast"}
+            {running ? "Running forecast..." : "Run Forecast"}
           </button>
         </div>
       </header>
@@ -144,10 +145,10 @@ export function PredictionsPage() {
           <div className="card-head">
             <div>
               <h2>
-                Actual vs. Predicted — {activePred.container_code} ({activePred.phc_code})
+                Actual vs. forecast — {activePred.container_code} ({activePred.phc_code})
               </h2>
               <p className="muted">
-                Model: {activePred.model_name} · Samples: {activePred.sample_count}
+                Method: {activePred.model_name} · Samples: {activePred.sample_count}
                 {activePred.mae != null ? ` · MAE: ${activePred.mae}°C` : ""}
                 {activePred.rmse != null ? ` · RMSE: ${activePred.rmse}°C` : ""}
                 {activePred.is_simulated_data ? " · Trained on simulated dev data" : ""}
@@ -175,11 +176,11 @@ export function PredictionsPage() {
                   <YAxis unit="°C" tick={{ fontSize: 12 }} domain={["auto", "auto"]} />
                   <Tooltip />
                   <Legend />
-                  <Line type="monotone" dataKey="actual" name="Actual Temp (°C)" stroke="#1e5c45" strokeWidth={2.5} />
+                  <Line type="monotone" dataKey="actual" name="Actual temp (°C)" stroke="#1e5c45" strokeWidth={2.5} />
                   <Line
                     type="monotone"
                     dataKey="predicted"
-                    name="Predicted Temp (°C)"
+                    name="Forecast temp (°C)"
                     stroke="#d97706"
                     strokeWidth={2.5}
                     strokeDasharray="6 4"
@@ -193,9 +194,9 @@ export function PredictionsPage() {
 
       <section className="card">
         {loading ? (
-          <p className="muted">Loading predictions...</p>
+          <p className="muted">Loading the forecast...</p>
         ) : latestList.length === 0 ? (
-          <p className="muted">No predictions generated yet. Click "Run Forecast" to train and predict.</p>
+          <p className="muted">No forecast yet. Press "Run Forecast" to create one.</p>
         ) : (
           <div className="table-wrap">
             <table className="data-table">
@@ -203,10 +204,10 @@ export function PredictionsPage() {
                 <tr>
                   <th>Container / PHC</th>
                   <th>Actual Temp</th>
-                  <th>Predicted Temp</th>
+                                        <th>Forecast Temp</th>
                   <th>Fluctuation</th>
                   <th>Confidence Range</th>
-                  <th>Model &amp; Metrics</th>
+                                        <th>Method &amp; Accuracy</th>
                   <th>Data Source</th>
                 </tr>
               </thead>

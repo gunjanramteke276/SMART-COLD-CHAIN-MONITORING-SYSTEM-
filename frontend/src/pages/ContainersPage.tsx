@@ -82,7 +82,7 @@ export function ContainersPage() {
     <AppShell>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Phase 2 · Core management</p>
+          <p className="eyebrow">Core management</p>
           <h1>Vaccine Containers</h1>
           <p className="muted">Cold-chain storage units across your assigned PHCs.</p>
         </div>

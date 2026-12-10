@@ -161,7 +161,7 @@ export function UsersPage() {
     <AppShell>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Phase 10 · Users and access</p>
+          <p className="eyebrow">Users and access</p>
           <h1>Team and Access</h1>
           <p className="muted">
             Add users, choose their PHCs, reset a temporary password and stop an account. Only

@@ -86,7 +86,7 @@ export function DevicesPage() {
     <AppShell>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Phase 11 · ESP32 hardware</p>
+          <p className="eyebrow">ESP32 hardware</p>
           <h1>Devices</h1>
           <p className="muted">
             Give each ESP32 a key, then put that key in the firmware. A device with no contact for

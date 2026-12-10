@@ -45,7 +45,7 @@ export function InventoryPage() {
     <AppShell>
       <header className="page-head">
         <div>
-          <p className="eyebrow">Phase 2 · Core management</p>
+          <p className="eyebrow">Core management</p>
           <h1>Vaccine Inventory</h1>
           <p className="muted">Batch-level vaccine stock across assigned PHCs and cold-chain containers.</p>
         </div>

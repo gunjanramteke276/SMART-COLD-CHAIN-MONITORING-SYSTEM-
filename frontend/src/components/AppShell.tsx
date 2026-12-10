@@ -87,7 +87,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 Nurse Entries
               </NavLink>
               <NavLink to="/predictions" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
-                AI/ML Predictions
+                Forecast
               </NavLink>
               <NavLink to="/reports" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
                 Reports
