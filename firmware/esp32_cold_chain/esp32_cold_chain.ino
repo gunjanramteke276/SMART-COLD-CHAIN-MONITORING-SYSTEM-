@@ -1,69 +1,171 @@
 /*
- * Smart Cold Chain Monitoring System - ESP32 node
+ * Smart Cold Chain Monitoring System - ESP32 Hardware Node
  *
- * Reads one DS18B20 temperature probe, one DHT22 humidity sensor, one door
- * reed switch and the battery voltage. Sends one JSON reading to the API
- * every SEND_INTERVAL_MINUTES, then sleeps.
+ * Sensors & peripherals:
+ *   - DS18B20 (GPIO 4): Storage temperature
+ *   - AHT20 (I2C SDA=21, SCL=22): Ambient temperature and humidity
+ *   - BME280 (I2C 0x76 / 0x77): Atmospheric pressure
+ *   - Reed switch (GPIO 27, INPUT_PULLUP): Door open/closed
+ *   - 16x2 I2C LCD (0x27): Rotating local status screens
  *
- * Copy config.example.h to config.h and fill in your values first.
+ * Telemetry:
+ *   - Connects to Wi-Fi and POSTs JSON readings to API_BASE_URL + "/device/readings"
+ *   - Authenticates with X-Device-Key from config.h
+ *   - Sends immediately on startup (when sensors are valid), then every SEND_INTERVAL_MINUTES
  *
- * Libraries (Arduino IDE > Library Manager):
- *   - OneWire by Paul Stoffregen
- *   - DallasTemperature by Miles Burton
- *   - DHT sensor library by Adafruit
+ * Required Arduino IDE Libraries:
+ *   - OneWire (Paul Stoffregen)
+ *   - DallasTemperature (Miles Burton)
  *   - Adafruit Unified Sensor
+ *   - Adafruit BME280 Library
+ *   - Adafruit AHTX0
+ *   - LiquidCrystal I2C (Frank de Brabander)
  */
 
 #include <WiFi.h>
 #include <HTTPClient.h>
+#include <Wire.h>
 #include <OneWire.h>
 #include <DallasTemperature.h>
-#include <DHT.h>
+#include <Adafruit_Sensor.h>
+#include <Adafruit_BME280.h>
+#include <Adafruit_AHTX0.h>
+#include <LiquidCrystal_I2C.h>
 
 #include "config.h"
 
-#define ONE_WIRE_PIN 4
-#define DHT_PIN 15
+// PIN CONFIGURATION
+
+#define DS18B20_PIN 4
 #define DOOR_PIN 27
-#define BATTERY_PIN 34
 
-OneWire oneWire(ONE_WIRE_PIN);
-DallasTemperature tempSensor(&oneWire);
-DHT dht(DHT_PIN, DHT22);
+#define SDA_PIN 21
+#define SCL_PIN 22
 
+// SENSOR OBJECTS
+
+OneWire oneWire(DS18B20_PIN);
+DallasTemperature ds18b20(&oneWire);
+
+Adafruit_BME280 bme;
+Adafruit_AHTX0 aht;
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+// SENSOR VARIABLES
+
+float storageTemp = NAN;
+float ambientTemp = NAN;
+float humidity = NAN;
+float pressure = NAN;
+
+bool dsConnected = false;
+bool bmeConnected = false;
+bool ahtConnected = false;
+
+bool doorOpen = false;
+
+// TIMING & DISPLAY VARIABLES
+
+int screenNumber = 0;
+
+unsigned long previousScreenTime = 0;
+unsigned long previousSensorTime = 0;
+unsigned long previousTelemetryTime = 0;
+bool initialTelemetrySent = false;
+
+const unsigned long SCREEN_INTERVAL = 3000;
+const unsigned long SENSOR_INTERVAL = 1000;
+const unsigned long TELEMETRY_INTERVAL = (unsigned long)SEND_INTERVAL_MINUTES * 60UL * 1000UL;
 const int MAX_ATTEMPTS = 3;
 
-float readBatteryPercent() {
-  int raw = analogRead(BATTERY_PIN);
-  float volts = (raw / 4095.0) * 3.3 * BATTERY_DIVIDER_RATIO;
-  float pct = ((volts - 3.30) / (4.20 - 3.30)) * 100.0;
-  if (pct < 0.0) pct = 0.0;
-  if (pct > 100.0) pct = 100.0;
-  return pct;
+// READ ALL SENSORS
+
+void readSensors() {
+  // DS18B20: Storage temperature
+  ds18b20.requestTemperatures();
+  float temp = ds18b20.getTempCByIndex(0);
+
+  dsConnected =
+      temp != DEVICE_DISCONNECTED_C &&
+      temp >= -55.0 &&
+      temp <= 125.0;
+
+  storageTemp = dsConnected ? temp : NAN;
+
+  // AHT20: Ambient temperature and humidity
+  if (ahtConnected) {
+    sensors_event_t humidityEvent;
+    sensors_event_t temperatureEvent;
+
+    aht.getEvent(&humidityEvent, &temperatureEvent);
+
+    float h = humidityEvent.relative_humidity;
+    float t = temperatureEvent.temperature;
+
+    humidity = (isfinite(h) && h >= 0.0 && h <= 100.0) ? h : NAN;
+    ambientTemp = isfinite(t) ? t : NAN;
+  } else {
+    humidity = NAN;
+    ambientTemp = NAN;
+  }
+
+  // BME280: Atmospheric pressure
+  if (bmeConnected) {
+    float p = bme.readPressure() / 100.0F;
+    pressure = isfinite(p) ? p : NAN;
+  } else {
+    pressure = NAN;
+  }
+
+  // Door sensor (CLOSED pulls GPIO 27 to GND)
+  doorOpen = digitalRead(DOOR_PIN) == HIGH;
 }
 
+// WI-FI & BACKEND TELEMETRY
+
 bool connectWifi() {
+  if (WiFi.status() == WL_CONNECTED) {
+    return true;
+  }
+
+  Serial.printf("Connecting to Wi-Fi SSID: %s", WIFI_SSID);
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
   unsigned long start = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - start < 20000) {
     delay(500);
+    Serial.print(".");
   }
-  return WiFi.status() == WL_CONNECTED;
+  Serial.println();
+
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.print("Wi-Fi connected! IP: ");
+    Serial.print(WiFi.localIP());
+    Serial.printf(" | RSSI: %d dBm\n", WiFi.RSSI());
+    return true;
+  }
+
+  Serial.println("Wi-Fi connection failed.");
+  return false;
 }
 
-bool sendReading(float temperatureC, float humidityPct, bool doorOpen, float batteryPct) {
-  char payload[320];
+bool sendReading(float temperatureC, float humidityPct, bool isDoorOpen) {
+  if (!connectWifi()) {
+    Serial.println("Telemetry skipped: Wi-Fi unavailable.");
+    return false;
+  }
+
+  char payload[256];
   snprintf(
       payload,
       sizeof(payload),
       "{\"temperature_c\":%.2f,\"humidity_pct\":%.2f,\"door_open\":%s,"
-      "\"power_on\":true,\"battery_pct\":%.1f,\"firmware_version\":\"%s\"}",
+      "\"power_on\":true,\"battery_pct\":null,\"firmware_version\":\"%s\"}",
       temperatureC,
       humidityPct,
-      doorOpen ? "true" : "false",
-      batteryPct,
+      isDoorOpen ? "true" : "false",
       FIRMWARE_VERSION);
 
   String url = String(API_BASE_URL) + "/device/readings";
@@ -75,69 +177,215 @@ bool sendReading(float temperatureC, float humidityPct, bool doorOpen, float bat
     http.addHeader("Content-Type", "application/json");
     http.addHeader("X-Device-Key", DEVICE_KEY);
 
+    Serial.printf("POST %s (attempt %d/%d)...\n", url.c_str(), attempt, MAX_ATTEMPTS);
     int code = http.POST((uint8_t *)payload, strlen(payload));
+    String response = http.getString();
     http.end();
 
     if (code == 201) {
+      Serial.printf("Backend response [%d]: %s\n", code, response.c_str());
+      Serial.println("Telemetry status: SENT OK");
       return true;
     }
-    Serial.printf("Send failed with code %d (attempt %d)\n", code, attempt);
-    delay(5000);
+
+    Serial.printf("Backend error [%d]: %s\n", code, response.c_str());
+    if (attempt < MAX_ATTEMPTS) {
+      delay(2000);
+    }
   }
+
+  Serial.println("Telemetry status: SEND FAILED");
   return false;
 }
 
+void trySendTelemetry() {
+  Serial.println("\n===== TELEMETRY TRANSMISSION =====");
+  if (!dsConnected || storageTemp < -90.0 || storageTemp > 60.0) {
+    Serial.println("Telemetry skipped: DS18B20 storage temperature invalid.");
+    return;
+  }
+  if (!isfinite(humidity) || humidity < 0.0 || humidity > 100.0) {
+    Serial.println("Telemetry skipped: AHT20 humidity invalid.");
+    return;
+  }
+
+  sendReading(storageTemp, humidity, doorOpen);
+}
+
+// SCREEN 1: STORAGE TEMPERATURE
+
+void screen1() {
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("Storage Temp:");
+  lcd.setCursor(0, 1);
+
+  if (dsConnected) {
+    lcd.print(storageTemp, 2);
+    lcd.print((char)223);
+    lcd.print("C");
+  } else {
+    lcd.print("Sensor Error");
+  }
+}
+
+// SCREEN 2: HUMIDITY
+
+void screen2() {
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("Humidity:");
+  lcd.setCursor(0, 1);
+
+  if (isfinite(humidity)) {
+    lcd.print(humidity, 1);
+    lcd.print(" %");
+  } else {
+    lcd.print("Sensor Error");
+  }
+}
+
+// SCREEN 3: AMBIENT TEMPERATURE
+
+void screen3() {
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("Ambient Temp:");
+  lcd.setCursor(0, 1);
+
+  if (isfinite(ambientTemp)) {
+    lcd.print(ambientTemp, 1);
+    lcd.print((char)223);
+    lcd.print("C");
+  } else {
+    lcd.print("Sensor Error");
+  }
+}
+
+// SCREEN 4: DOOR STATUS
+
+void screen4() {
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("Door Status:");
+  lcd.setCursor(0, 1);
+  lcd.print(doorOpen ? "OPEN" : "CLOSED");
+}
+
+// AUTOMATIC SCREEN ROTATION
+
+void rotateDisplay() {
+  if (millis() - previousScreenTime >= SCREEN_INTERVAL) {
+    previousScreenTime = millis();
+    screenNumber = (screenNumber + 1) % 4;
+
+    switch (screenNumber) {
+      case 0:
+        screen1();
+        break;
+      case 1:
+        screen2();
+        break;
+      case 2:
+        screen3();
+        break;
+      case 3:
+        screen4();
+        break;
+    }
+  }
+}
+
+// SETUP
+
 void setup() {
   Serial.begin(115200);
-  delay(200);
+  delay(300);
 
+  Serial.println("\n=== SMART COLD CHAIN ESP32 STARTUP ===");
+  Serial.printf("Firmware Version: %s\n", FIRMWARE_VERSION);
+  Serial.printf("API Base URL: %s\n", API_BASE_URL);
+  Serial.printf("Send Interval: %d min\n", SEND_INTERVAL_MINUTES);
+
+  Wire.begin(SDA_PIN, SCL_PIN);
+
+  lcd.init();
+  lcd.backlight();
+  lcd.setCursor(0, 0);
+  lcd.print("SMART COLD CHAIN");
+  lcd.setCursor(0, 1);
+  lcd.print("Initializing...");
+
+  // DS18B20
+  ds18b20.begin();
+
+  // BME280: Try both common addresses
+  bmeConnected = bme.begin(0x76);
+  if (!bmeConnected) {
+    bmeConnected = bme.begin(0x77);
+  }
+
+  // AHT20
+  ahtConnected = aht.begin();
+
+  // Door sensor
   pinMode(DOOR_PIN, INPUT_PULLUP);
-  analogReadResolution(12);
 
-  tempSensor.begin();
-  tempSensor.setResolution(12);
-  dht.begin();
+  // Perform initial read before reporting sensor status
+  readSensors();
 
-  tempSensor.requestTemperatures();
-  float temperatureC = tempSensor.getTempCByIndex(0);
-  if (temperatureC < -90.0 || temperatureC > 60.0) {
-    Serial.println("DS18B20 read failed. No reading sent.");
-    goToSleep();
-  }
+  Serial.println("Sensor Initialization:");
+  Serial.print("DS18B20: ");
+  Serial.println(dsConnected ? "Connected" : "Check sensor");
+  Serial.print("BME280: ");
+  Serial.println(bmeConnected ? "Connected" : "Not detected");
+  Serial.print("AHT20: ");
+  Serial.println(ahtConnected ? "Connected" : "Not detected");
 
-  float humidityPct = dht.readHumidity();
-  if (isnan(humidityPct)) {
-    Serial.println("DHT22 read failed. No reading sent.");
-    goToSleep();
-  }
+  connectWifi();
 
-  // The reed switch pulls the pin to GND when the door is closed.
-  bool doorOpen = digitalRead(DOOR_PIN) == HIGH;
-  float batteryPct = readBatteryPercent();
+  screen1();
 
-  if (!connectWifi()) {
-    Serial.println("Wi-Fi failed. No reading sent.");
-    goToSleep();
-  }
+  previousScreenTime = millis();
+  previousSensorTime = millis();
+  previousTelemetryTime = millis();
 
-  bool sent = sendReading(temperatureC, humidityPct, doorOpen, batteryPct);
-  Serial.printf(
-      "Temp %.2f C, humidity %.2f %%, door %s, battery %.1f %%, sent: %s\n",
-      temperatureC,
-      humidityPct,
-      doorOpen ? "open" : "closed",
-      batteryPct,
-      sent ? "yes" : "no");
-
-  goToSleep();
+  Serial.println("System Ready!");
 }
 
-void goToSleep() {
-  WiFi.disconnect(true);
-  esp_sleep_enable_timer_wakeup((uint64_t)SEND_INTERVAL_MINUTES * 60ULL * 1000000ULL);
-  esp_deep_sleep_start();
-}
+// MAIN LOOP
 
 void loop() {
-  // The board sleeps at the end of setup(). This never runs.
+  // Sensor updates every 1 second
+  if (millis() - previousSensorTime >= SENSOR_INTERVAL) {
+    previousSensorTime = millis();
+    readSensors();
+
+    Serial.println("\n----- SENSOR DATA -----");
+    Serial.print("Storage Temperature: ");
+    Serial.println(storageTemp);
+    Serial.print("Ambient Temperature: ");
+    Serial.println(ambientTemp);
+    Serial.print("Humidity: ");
+    Serial.println(humidity);
+    Serial.print("Pressure: ");
+    Serial.println(pressure);
+    Serial.print("Door: ");
+    Serial.println(doorOpen ? "OPEN" : "CLOSED");
+
+    if (!initialTelemetrySent) {
+      initialTelemetrySent = true;
+      previousTelemetryTime = millis();
+      trySendTelemetry();
+    }
+  }
+
+  // Periodic backend telemetry
+  if (millis() - previousTelemetryTime >= TELEMETRY_INTERVAL) {
+    previousTelemetryTime = millis();
+    trySendTelemetry();
+  }
+
+  // Rotate LCD every 3 seconds
+  rotateDisplay();
 }
