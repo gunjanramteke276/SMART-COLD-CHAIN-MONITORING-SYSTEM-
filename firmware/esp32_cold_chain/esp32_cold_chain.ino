@@ -95,8 +95,10 @@ void setup() {
   analogReadResolution(12);
 
   tempSensor.begin();
+  tempSensor.setResolution(12);
   dht.begin();
 
+  tempSensor.requestTemperatures();
   float temperatureC = tempSensor.getTempCByIndex(0);
   if (temperatureC < -90.0 || temperatureC > 60.0) {
     Serial.println("DS18B20 read failed. No reading sent.");
