@@ -15,6 +15,7 @@ The board stays awake between readings.
 | BME280 | Pressure |
 | 16x2 LCD with I2C backpack | Local status display |
 | Reed switch + magnet | Door open or closed |
+| Active buzzer, 3.3 V | Alarm beep |
 | 4.7 kΩ resistor | Pull-up for the DS18B20 data line |
 | 2 × 100 kΩ resistor | Battery level divider |
 | Protected 18650 cell + TP4056 + 5 V boost | Battery power |
@@ -34,6 +35,8 @@ The board stays awake between readings.
 | LCD SDA | GPIO 21 | Address 0x27 |
 | LCD SCL | GPIO 22 | Address 0x27 |
 | Reed switch | GPIO 27 to GND | `INPUT_PULLUP`. A closed door pulls the pin low |
+| Buzzer `+` | GPIO 25 | Active buzzer, 3.3 V. About 20–30 mA |
+| Buzzer `-` | GND | |
 | Battery level | GPIO 34 | `BAT+` → 100 kΩ → GPIO 34 → 100 kΩ → GND |
 | Board power | `VIN` / `5V` and GND | 5 V from the boost module, 1 A or more |
 
@@ -64,6 +67,10 @@ Board: **ESP32 Dev Module**.
    rotates four screens: storage temperature, humidity, ambient temperature,
    door state. The Devices page shows the firmware version and the last seen
    time.
+7. The buzzer gives one short beep at start. It beeps again while the alarm is
+   on: the door is open, or the storage temperature is below 2 °C or above
+   8 °C. The beep is 150 ms on and 1850 ms off. The Serial Monitor prints
+   `Alarm: ON` or `Alarm: OFF`.
 
 ## Test without a board
 
@@ -94,4 +101,12 @@ wrong or revoked.
 - The 5-minute loop never sleeps and the LCD backlight stays on. On a battery,
   expect about half a day from a 2500 mAh cell. Measure the time until the last
   send, and do not quote a longer run time.
+- The buzzer uses GPIO 25. A small active buzzer is safe on this pin. A loud
+  buzzer needs more current than the pin can give. Then add a 2N2222
+  transistor: GPIO 25 → 1 kΩ → base, emitter → GND, buzzer `-` → collector,
+  buzzer `+` → 3.3 V.
+- The board has no real-time clock. The alarm works from the local sensor
+  values only. The web app keeps the full alert history.
+- The alarm stays on while the box is warm. A box with only the probe at room
+  temperature beeps all the time. That is correct, not a fault.
 - The key is a secret. Keep `config.h` out of Git.

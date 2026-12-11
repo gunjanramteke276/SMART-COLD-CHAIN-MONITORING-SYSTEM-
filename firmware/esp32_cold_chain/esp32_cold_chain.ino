@@ -7,6 +7,7 @@
  *   - BME280 (I2C 0x76 / 0x77): Atmospheric pressure
  *   - Reed switch (GPIO 27, INPUT_PULLUP): Door open/closed
  *   - Battery divider (GPIO 34): BAT+ -> 100k -> GPIO 34 -> 100k -> GND
+ *   - Active buzzer (GPIO 25): Beeps when the box is out of the safe range
  *   - 16x2 I2C LCD (0x27): Rotating local status screens
  *
  * Telemetry:
@@ -45,6 +46,7 @@
 #define DS18B20_PIN 4
 #define DOOR_PIN 27
 #define BATTERY_ADC_PIN 34
+#define BUZZER_PIN 25
 
 #define SDA_PIN 21
 #define SCL_PIN 22
@@ -74,6 +76,20 @@ bool doorOpen = false;
 
 float batteryVoltage = NAN;
 float batteryPct = NAN;
+
+// ALARM SETTINGS
+
+// A vaccine box must stay between 2 C and 8 C.
+const float STORAGE_MIN_C = 2.0;
+const float STORAGE_MAX_C = 8.0;
+
+// One short beep every 2 seconds while the alarm is on.
+const unsigned long BEEP_ON_MS = 150;
+const unsigned long BEEP_OFF_MS = 1850;
+
+bool alarmActive = false;
+bool buzzerOn = false;
+unsigned long previousBeepTime = 0;
 
 // TIMING & DISPLAY VARIABLES
 
@@ -130,6 +146,50 @@ void readSensors() {
 
   // Door sensor (CLOSED pulls GPIO 27 to GND)
   doorOpen = digitalRead(DOOR_PIN) == HIGH;
+
+  checkAlarm();
+}
+
+// BUZZER ALARM
+
+// The alarm is on when the door is open or the storage temperature is out of
+// the 2 C to 8 C range. A missing DS18B20 does not count as an alarm.
+void checkAlarm() {
+  bool tempOutOfRange =
+      dsConnected &&
+      isfinite(storageTemp) &&
+      (storageTemp < STORAGE_MIN_C || storageTemp > STORAGE_MAX_C);
+
+  alarmActive = doorOpen || tempOutOfRange;
+}
+
+// Short beep, then a pause. This does not use delay(), so the readings and the
+// uploads keep their timing.
+void updateBuzzer() {
+  unsigned long now = millis();
+
+  if (!alarmActive) {
+    if (buzzerOn) {
+      digitalWrite(BUZZER_PIN, LOW);
+      buzzerOn = false;
+    }
+    previousBeepTime = now;
+    return;
+  }
+
+  if (buzzerOn) {
+    if (now - previousBeepTime >= BEEP_ON_MS) {
+      digitalWrite(BUZZER_PIN, LOW);
+      buzzerOn = false;
+      previousBeepTime = now;
+    }
+  } else {
+    if (now - previousBeepTime >= BEEP_OFF_MS) {
+      digitalWrite(BUZZER_PIN, HIGH);
+      buzzerOn = true;
+      previousBeepTime = now;
+    }
+  }
 }
 
 // BATTERY LEVEL
@@ -393,6 +453,13 @@ void setup() {
   // Door sensor
   pinMode(DOOR_PIN, INPUT_PULLUP);
 
+  // Buzzer: low at start, then one short self-test beep
+  pinMode(BUZZER_PIN, OUTPUT);
+  digitalWrite(BUZZER_PIN, LOW);
+  digitalWrite(BUZZER_PIN, HIGH);
+  delay(150);
+  digitalWrite(BUZZER_PIN, LOW);
+
   // Battery divider input: 12-bit ADC, 11 dB range (about 0-3.1 V at the pin)
   analogReadResolution(12);
   analogSetPinAttenuation(BATTERY_ADC_PIN, ADC_11db);
@@ -438,6 +505,8 @@ void loop() {
     Serial.println(pressure);
     Serial.print("Door: ");
     Serial.println(doorOpen ? "OPEN" : "CLOSED");
+    Serial.print("Alarm: ");
+    Serial.println(alarmActive ? "ON" : "OFF");
 
     if (!initialTelemetrySent) {
       initialTelemetrySent = true;
@@ -454,4 +523,7 @@ void loop() {
 
   // Rotate LCD every 3 seconds
   rotateDisplay();
+
+  // Beep while the alarm is on
+  updateBuzzer();
 }
