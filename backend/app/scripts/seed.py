@@ -15,10 +15,8 @@ from app.db.session import SessionLocal, engine
 from app.models.container import Container, ContainerStatus, ContainerType
 from app.models.inventory import ApprovalStatus, ContainerVaccineRecord, VaccineBatch
 from app.models.phc import PHC
-from app.models.sensor import SensorDevice, SensorReading, SensorSourceType
 from app.models.user import Role, User, UserPHCAssignment
 from app.models.vaccine import VaccineMaster, VaccineStorageRequirement
-from app.services.sensors import generate_simulated_readings
 
 DEMO_PASSWORD = "Coldchain#2026"
 
@@ -132,25 +130,7 @@ CONTAINERS = [
     {
         "phc_code": "PHC-ND-01",
         "container_code": "ILR-ND-01",
-        "name": "Ice-Lined Refrigerator #1",
-        "container_type": ContainerType.ILR,
-        "capacity_liters": 120.0,
-        "status": ContainerStatus.ACTIVE,
-        "notes": "Primary +2C to +8C vaccine storage unit.",
-    },
-    {
-        "phc_code": "PHC-ND-01",
-        "container_code": "DF-ND-01",
-        "name": "Deep Freezer #1",
-        "container_type": ContainerType.DEEP_FREEZER,
-        "capacity_liters": 90.0,
-        "status": ContainerStatus.ACTIVE,
-        "notes": "Ice-pack conditioning and OPV storage.",
-    },
-    {
-        "phc_code": "PHC-WR-02",
-        "container_code": "ILR-WR-01",
-        "name": "Ice-Lined Refrigerator #1",
+        "name": "Vaccine Box 1",
         "container_type": ContainerType.ILR,
         "capacity_liters": 120.0,
         "status": ContainerStatus.ACTIVE,
@@ -252,15 +232,7 @@ def seed(db: Session) -> None:
             doses_received=400,
             received_date=today - timedelta(days=10),
         )
-        batch_bcg = VaccineBatch(
-            vaccine_id=vaccine_by_code["VAC-BCG"].id,
-            batch_number="BCG-2026-04",
-            manufacturing_date=today - timedelta(days=60),
-            expiry_date=today + timedelta(days=300),
-            doses_received=250,
-            received_date=today - timedelta(days=5),
-        )
-        db.add_all([batch_penta, batch_bcg])
+        db.add(batch_penta)
         db.flush()
 
         now = utcnow()
@@ -278,43 +250,9 @@ def seed(db: Session) -> None:
                     reviewed_at=now,
                     notes="Initial approved stock.",
                 ),
-                ContainerVaccineRecord(
-                    phc_id=phc_by_code["PHC-WR-02"].id,
-                    container_id=container_by_code["ILR-WR-01"].id,
-                    batch_id=batch_bcg.id,
-                    quantity_doses=250,
-                    approval_status=ApprovalStatus.APPROVED,
-                    submitted_by_id=user_by_code["NR-2002"].id,
-                    reviewed_by_id=officer.id,
-                    submitted_at=now,
-                    reviewed_at=now,
-                    notes="Initial approved stock.",
-                ),
             ]
         )
         print("created initial vaccine batches and inventory records")
-
-    # Seed simulated sensor devices and 24h of readings for each container.
-    for cont_code, cont in container_by_code.items():
-        dev = db.scalars(select(SensorDevice).where(SensorDevice.container_id == cont.id)).first()
-        if dev is None:
-            dev = SensorDevice(
-                phc_id=cont.phc_id,
-                container_id=cont.id,
-                device_code=f"SIM-{cont_code}",
-                source_type=SensorSourceType.SIMULATED,
-                is_online=True,
-                last_seen_at=utcnow(),
-            )
-            db.add(dev)
-            db.flush()
-            print(f"created simulated sensor {dev.device_code}")
-
-    if db.scalars(select(SensorReading)).first() is None:
-        officer = user_by_code["MO-1001"]
-        db.commit()
-        generated = generate_simulated_readings(db, officer.id, points_per_device=24, step_minutes=60)
-        print(f"generated {len(generated)} simulated sensor readings")
 
     db.commit()
 

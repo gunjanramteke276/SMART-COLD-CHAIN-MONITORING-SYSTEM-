@@ -12,7 +12,7 @@
  * Telemetry:
  *   - Connects to Wi-Fi and POSTs JSON readings to API_BASE_URL + "/device/readings"
  *   - Authenticates with X-Device-Key from config.h
- *   - Sends immediately on startup (when sensors are valid), then every SEND_INTERVAL_MINUTES
+ *   - Sends immediately on startup (when sensors are valid), then every SEND_INTERVAL_SECONDS
  *
  * Required Arduino IDE Libraries:
  *   - OneWire (Paul Stoffregen)
@@ -86,7 +86,7 @@ bool initialTelemetrySent = false;
 
 const unsigned long SCREEN_INTERVAL = 3000;
 const unsigned long SENSOR_INTERVAL = 1000;
-const unsigned long TELEMETRY_INTERVAL = (unsigned long)SEND_INTERVAL_MINUTES * 60UL * 1000UL;
+const unsigned long TELEMETRY_INTERVAL = (unsigned long)SEND_INTERVAL_SECONDS * 1000UL;
 const int MAX_ATTEMPTS = 3;
 
 // READ ALL SENSORS
@@ -172,6 +172,8 @@ bool connectWifi() {
 
   Serial.printf("Connecting to Wi-Fi SSID: %s", WIFI_SSID);
   WiFi.mode(WIFI_STA);
+  // No modem sleep: a sleeping radio drops uploads and answers ping slowly.
+  WiFi.setSleep(false);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
   unsigned long start = millis();
@@ -365,7 +367,7 @@ void setup() {
   Serial.println("\n=== SMART COLD CHAIN ESP32 STARTUP ===");
   Serial.printf("Firmware Version: %s\n", FIRMWARE_VERSION);
   Serial.printf("API Base URL: %s\n", API_BASE_URL);
-  Serial.printf("Send Interval: %d min\n", SEND_INTERVAL_MINUTES);
+  Serial.printf("Send Interval: %lu s\n", (unsigned long)SEND_INTERVAL_SECONDS);
 
   Wire.begin(SDA_PIN, SCL_PIN);
 

@@ -21,8 +21,8 @@ export function LiveMonitoringPage() {
   const [simulating, setSimulating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function load(filterPhc?: string) {
-    setLoading(true);
+  async function load(filterPhc?: string, quiet = false) {
+    if (!quiet) setLoading(true);
     setError(null);
     try {
       setItems(await fetchLiveMonitoring(filterPhc || undefined));
@@ -35,6 +35,14 @@ export function LiveMonitoringPage() {
 
   useEffect(() => {
     void load(phcFilter);
+  }, [phcFilter]);
+
+  // Read new data from the API every 30 seconds. No spinner on this refresh.
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      void load(phcFilter, true);
+    }, 30_000);
+    return () => window.clearInterval(timer);
   }, [phcFilter]);
 
   async function handleSimulate() {
@@ -147,20 +155,9 @@ export function LiveMonitoringPage() {
                     {item.door_open == null ? "—" : item.door_open ? "Open" : "Closed"}
                   </strong>
                 </div>
-                {item.source_type === "HARDWARE" ? (
-                  <div className="metric">
-                    <span className="stat-label">Battery</span>
-                    {item.battery_pct != null ? (
-                      <strong className="stat-value small">{item.battery_pct.toFixed(0)}%</strong>
-                    ) : (
-                      <span className="muted">not measured on this build</span>
-                    )}
-                  </div>
-                ) : null}
               </div>
 
               <div className="live-card-foot">
-                <span>Sensor: {item.device_code ?? "Unassigned"}</span>
                 <span>{item.is_simulated ? "Simulated reading" : "Hardware reading"}</span>
               </div>
 

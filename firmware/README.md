@@ -2,7 +2,7 @@
 
 This folder holds the firmware for one ESP32 board. The board reads the
 storage temperature, the humidity, the pressure and the door state. It shows
-the values on a small LCD. It sends one reading to the API every 5 minutes.
+the values on a small LCD. It sends one reading to the API every 30 seconds.
 The board stays awake between readings.
 
 ## Parts
@@ -60,7 +60,7 @@ Board: **ESP32 Dev Module**.
    Use the computer IP address, for example `http://192.168.1.20:8000/api`.
    Set `BATTERY_DIVIDER_RATIO` to `2.0` for two equal resistors.
 5. Flash the board. Open the Serial Monitor at 115200 baud.
-6. The board sends one reading at start, then one every 5 minutes. The LCD
+6. The board sends one reading at start, then one every 30 seconds. The LCD
    rotates four screens: storage temperature, humidity, ambient temperature,
    door state. The Devices page shows the firmware version and the last seen
    time.
