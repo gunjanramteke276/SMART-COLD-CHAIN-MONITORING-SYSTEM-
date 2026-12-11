@@ -142,11 +142,16 @@ float readBatteryVoltage() {
   }
   float pinVoltage = (totalMv / 16.0) / 1000.0;
 
-  // No divider fitted: the pin floats near 0 V.
-  if (pinVoltage < 0.10) {
+  // An open pin floats near 0 V or picks up noise (about 0.3 V).
+  float batteryVoltage = pinVoltage * BATTERY_DIVIDER_RATIO;
+
+  // A single Li-ion cell stays between 2.0 V and 4.6 V. Anything else means
+  // a loose wire, no divider, or the divider is on the boost converter output.
+  // Report no value instead of a false number.
+  if (batteryVoltage < 2.00 || batteryVoltage > 4.60) {
     return NAN;
   }
-  return pinVoltage * BATTERY_DIVIDER_RATIO;
+  return batteryVoltage;
 }
 
 // Rough Li-ion curve: 3.30 V = 0 %, 4.20 V = 100 %.
@@ -261,7 +266,7 @@ void trySendTelemetry() {
   if (isfinite(batteryVoltage)) {
     Serial.printf("Battery: %.2f V (%.0f %%)\n", batteryVoltage, batteryPct);
   } else {
-    Serial.println("Battery: no divider detected, battery_pct stays null");
+    Serial.println("Battery: no valid reading (loose or unpowered divider), battery_pct stays null");
   }
 
   sendReading(storageTemp, humidity, doorOpen, batteryPct);

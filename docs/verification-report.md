@@ -61,8 +61,12 @@ The login page now shows the exact password for the two demo accounts.
   get 2–8 °C values.
 - The reed switch reads open all the time. Check the switch wiring to GPIO 27
   and GND.
-- `battery_pct` was `null`, because the board had no battery sensor. The
-  firmware now reads a divider on GPIO 34 and sends the percent. The value
-  appears after the board is flashed with the new code and a divider is fitted.
+- Battery level is not measured yet. The board runs firmware with the divider
+  code (flashed 11 Dec 12:19). GPIO 34 reads 0.28 V, so the cell voltage works
+  out at 0.56 V and the percent is `0.0`. A working divider gives about 2.0 V
+  on the pin. Check the `BAT+` wire, the middle point of the two 100 kΩ
+  resistors, and the common ground. The firmware now sends `null` instead of a
+  false `0 %` when the value is outside 2.0–4.6 V. That change needs one more
+  flash.
 - The board sent no reading between 10 Dec 19:13 and 11 Dec 11:02. Check the
   power and the Wi-Fi of the board.

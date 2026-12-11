@@ -87,8 +87,10 @@ wrong or revoked.
   not valid. The Devices page then shows the device as offline after 30
   minutes.
 - The board sends `battery_pct` from the divider on GPIO 34. It sends `null`
-  when the pin reads below 0.10 V, which means no divider is fitted. The
-  percent is a rough Li-ion estimate: 3.30 V is 0 % and 4.20 V is 100 %.
+  when the cell voltage works out below 2.0 V or above 4.6 V. That means a
+  loose wire, no divider, or a divider on the boost output, not a battery
+  level. The percent is a rough Li-ion estimate: 3.30 V is 0 % and 4.20 V is
+  100 %.
 - The 5-minute loop never sleeps and the LCD backlight stays on. On a battery,
   expect about half a day from a 2500 mAh cell. Measure the time until the last
   send, and do not quote a longer run time.
