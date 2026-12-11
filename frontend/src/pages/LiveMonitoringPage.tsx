@@ -141,6 +141,12 @@ export function LiveMonitoringPage() {
                     {item.humidity_pct != null ? `${item.humidity_pct.toFixed(1)}%` : "—"}
                   </strong>
                 </div>
+                <div className="metric">
+                  <span className="stat-label">Door</span>
+                  <strong className="stat-value small">
+                    {item.door_open == null ? "—" : item.door_open ? "Open" : "Closed"}
+                  </strong>
+                </div>
                 {item.source_type === "HARDWARE" ? (
                   <div className="metric">
                     <span className="stat-label">Battery</span>
