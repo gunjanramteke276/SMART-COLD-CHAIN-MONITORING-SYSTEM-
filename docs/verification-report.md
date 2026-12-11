@@ -38,9 +38,18 @@ battery power only.
 
 ### Door sensor
 
-The door sensor now reads closed. Readings before 18:58 read `door_open = true`.
-The switch reads closed on every reading after that, and no new `DOOR_OPEN`
-alert is raised.
+The door sensor read closed from 18:58:59 to 19:23:40 IST on 11 December
+(six readings). No new `DOOR_OPEN` alert was raised, because one alert of each
+type stays open per container until a person acknowledges it.
+
+The switch then read `door_open = true` again on three readings: 19:28:49,
+19:33:40 and 19:38:40 IST. The board also stopped sending after that reading.
+After a board restart at about 19:54 IST, the next two readings (19:54:27 and
+19:59:24 IST, 29.12 and 29.06 °C) read `door_open = false` and the backend
+stored them with `201`. So the closed reading comes back after a restart, and
+the reed switch, its wire to GND and the 5 V supply still need a check. The
+firmware door logic did not change: GPIO 27 uses `INPUT_PULLUP`, and a closed
+door pulls the pin low.
 
 ## Phase 6 — Temperature Forecast on real telemetry
 
@@ -89,8 +98,15 @@ The login page now shows the exact password for the two demo accounts.
 
 - The DS18B20 probe reads room air. Put the probe inside the refrigerator to
   get 2–8 °C values.
-- Door sensor: fixed. It reads closed now. Old `DOOR_OPEN` alerts from before
-  the fix stay open in the list. Acknowledge them before a demo.
+- Door sensor: it read closed at 18:58 to 19:23 IST, read open again at 19:28
+to 19:38 IST, and read closed again after the board restart at 19:54 IST.
+Check the reed switch, its wire and the 5 V supply. Old `DOOR_OPEN` alerts stay
+open in the list until a person acknowledges them. Acknowledge them before a
+demo.
+- LCD showed random characters once. A board restart cleared it. The firmware
+  sets the LCD up only in `setup()`, so a weak 5 V rail during a Wi-Fi send can
+  leave the LCD with no correct settings until the next restart. Use a 5 V
+  supply of 1 A or more.
 - Battery level is not measured on this build. GPIO 34 is not connected to
   anything, so the pin floats near 0.3 V. The code sees a value outside
   2.0–4.6 V and stores `null`. Two 100 kΩ resistors from `BAT+` to GPIO 34 to
