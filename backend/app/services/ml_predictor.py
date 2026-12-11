@@ -13,7 +13,7 @@ from app.core.errors import api_error
 from app.db.base import ensure_utc, utcnow
 from app.models.container import Container, ContainerStatus
 from app.models.prediction import MLPrediction
-from app.models.sensor import SensorReading
+from app.models.sensor import SensorDevice, SensorReading
 from app.services.access import assigned_phc_ids
 
 MIN_TRAINING_ROWS = 12
@@ -161,14 +161,26 @@ def run_predictions_for_user(
     now = utcnow()
 
     for cont in containers:
+        device = db.scalar(select(SensorDevice).where(SensorDevice.container_id == cont.id))
+        if device is None:
+            continue
+        # Train on the current device only, so old simulated rows never mix
+        # with live hardware telemetry.
         readings = list(
             db.scalars(
                 select(SensorReading)
-                .where(SensorReading.container_id == cont.id)
+                .where(SensorReading.container_id == cont.id, SensorReading.device_id == device.id)
                 .order_by(SensorReading.recorded_at.asc())
                 .limit(500)
             ).all()
         )
+        # Use only the current data source. A device can hold older simulated
+        # rows from before it was switched to real hardware, and mixing the two
+        # would make the forecast and the accuracy numbers wrong.
+        if readings:
+            latest_is_simulated = readings[-1].is_simulated
+            while readings and readings[0].is_simulated != latest_is_simulated:
+                readings.pop(0)
         if len(readings) < 4:
             continue
 

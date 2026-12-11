@@ -85,7 +85,10 @@ export function LoginPage() {
             <code>NR-2001</code> · Nurse
           </p>
           <p className="muted">
-            Password: <code>Coldchain#2026</code>
+            Password for <code>MO-1001</code>: <code>Coldchain#2026Mo</code>
+          </p>
+          <p className="muted">
+            Password for <code>NR-2001</code>: <code>Coldchain#2026Nr</code>
           </p>
         </div>
       </section>
