@@ -10,10 +10,11 @@ Database: local MySQL, database `coldchain`
 | :--- | :--- |
 | Device `ESP32-ILR-ND-01` | `source_type HARDWARE`, firmware `1.0.0` |
 | Container | `ILR-ND-01`, PHC `PHC-ND-01` |
-| Readings stored | 13 hardware readings, `is_simulated = false` |
-| Latest reading | 11 Dec 2026, 11:02:39, 27.38 °C, 53.00 % |
+| Readings stored | 17 hardware readings, `is_simulated = false` |
+| Latest reading | 11 Dec 2026, 11:27:21, 27.56 °C, 52.56 % |
 | Live page card | `CRITICAL`, `Online`, `Hardware reading`, sensor `ESP32-ILR-ND-01` |
 | Stale rule | The board was 16 hours quiet, and the device showed `Offline` |
+| Alerts raised | `TEMPERATURE_HIGH` CRITICAL and `DOOR_OPEN` WARNING for `ILR-ND-01` |
 
 The reading is honest. The probe was in room air, so the value is above the
 2–8 °C corridor and the card shows `CRITICAL`.
@@ -24,7 +25,7 @@ Run: `POST /api/predictions/run?horizon_minutes=60` returned `201`.
 
 | Container | Samples | Source | MAE | RMSE | Forecast |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| ILR-ND-01 | 13 | Hardware | 0.094 °C | 0.127 °C | 27.38 → 27.45 °C, range 27.1–27.8 °C |
+| ILR-ND-01 | 17 | Hardware | 0.064 °C | 0.066 °C | 27.56 → 27.55 °C, range 27.25–27.85 °C |
 | DF-ND-01 | 24 | Simulated | 0.579 °C | 0.717 °C | -19.67 → -19.92 °C |
 | ILR-WR-01 | 24 | Simulated | 1.402 °C | 1.701 °C | 3.62 → 5.07 °C |
 
