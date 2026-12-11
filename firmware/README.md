@@ -16,6 +16,8 @@ The board stays awake between readings.
 | 16x2 LCD with I2C backpack | Local status display |
 | Reed switch + magnet | Door open or closed |
 | 4.7 kΩ resistor | Pull-up for the DS18B20 data line |
+| 2 × 100 kΩ resistor | Battery level divider |
+| Protected 18650 cell + TP4056 + 5 V boost | Battery power |
 
 ## Wiring
 
@@ -32,6 +34,8 @@ The board stays awake between readings.
 | LCD SDA | GPIO 21 | Address 0x27 |
 | LCD SCL | GPIO 22 | Address 0x27 |
 | Reed switch | GPIO 27 to GND | `INPUT_PULLUP`. A closed door pulls the pin low |
+| Battery level | GPIO 34 | `BAT+` → 100 kΩ → GPIO 34 → 100 kΩ → GND |
+| Board power | `VIN` / `5V` and GND | 5 V from the boost module, 1 A or more |
 
 ## Libraries
 
@@ -54,6 +58,7 @@ Board: **ESP32 Dev Module**.
 3. Copy `config.example.h` to `config.h`.
 4. Set the Wi-Fi name, the Wi-Fi password, the API address and the key.
    Use the computer IP address, for example `http://192.168.1.20:8000/api`.
+   Set `BATTERY_DIVIDER_RATIO` to `2.0` for two equal resistors.
 5. Flash the board. Open the Serial Monitor at 115200 baud.
 6. The board sends one reading at start, then one every 5 minutes. The LCD
    rotates four screens: storage temperature, humidity, ambient temperature,
@@ -68,7 +73,7 @@ Send one reading with `curl`:
 curl -X POST http://127.0.0.1:8000/api/device/readings \
   -H "Content-Type: application/json" \
   -H "X-Device-Key: cck_your_key_here" \
-  -d '{"temperature_c":4.6,"humidity_pct":52.0,"door_open":false,"power_on":true,"battery_pct":null,"firmware_version":"1.0.0"}'
+  -d '{"temperature_c":4.6,"humidity_pct":52.0,"door_open":false,"power_on":true,"battery_pct":87.0,"firmware_version":"1.0.0"}'
 ```
 
 A `201` answer means the reading is stored. A `401` answer means the key is
@@ -81,6 +86,10 @@ wrong or revoked.
 - The board sends no reading when the DS18B20 temperature or the humidity is
   not valid. The Devices page then shows the device as offline after 30
   minutes.
-- The board sends `battery_pct` as `null`. There is no battery sensor on the
-  board.
+- The board sends `battery_pct` from the divider on GPIO 34. It sends `null`
+  when the pin reads below 0.10 V, which means no divider is fitted. The
+  percent is a rough Li-ion estimate: 3.30 V is 0 % and 4.20 V is 100 %.
+- The 5-minute loop never sleeps and the LCD backlight stays on. On a battery,
+  expect about half a day from a 2500 mAh cell. Measure the time until the last
+  send, and do not quote a longer run time.
 - The key is a secret. Keep `config.h` out of Git.

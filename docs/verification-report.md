@@ -61,6 +61,8 @@ The login page now shows the exact password for the two demo accounts.
   get 2–8 °C values.
 - The reed switch reads open all the time. Check the switch wiring to GPIO 27
   and GND.
-- `battery_pct` is `null`, because the board has no battery sensor.
+- `battery_pct` was `null`, because the board had no battery sensor. The
+  firmware now reads a divider on GPIO 34 and sends the percent. The value
+  appears after the board is flashed with the new code and a divider is fitted.
 - The board sent no reading between 10 Dec 19:13 and 11 Dec 11:02. Check the
   power and the Wi-Fi of the board.

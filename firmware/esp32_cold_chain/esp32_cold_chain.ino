@@ -6,6 +6,7 @@
  *   - AHT20 (I2C SDA=21, SCL=22): Ambient temperature and humidity
  *   - BME280 (I2C 0x76 / 0x77): Atmospheric pressure
  *   - Reed switch (GPIO 27, INPUT_PULLUP): Door open/closed
+ *   - Battery divider (GPIO 34): BAT+ -> 100k -> GPIO 34 -> 100k -> GND
  *   - 16x2 I2C LCD (0x27): Rotating local status screens
  *
  * Telemetry:
@@ -34,10 +35,16 @@
 
 #include "config.h"
 
+// Fallback when config.h does not set the ratio (two equal resistors).
+#ifndef BATTERY_DIVIDER_RATIO
+#define BATTERY_DIVIDER_RATIO 2.0
+#endif
+
 // PIN CONFIGURATION
 
 #define DS18B20_PIN 4
 #define DOOR_PIN 27
+#define BATTERY_ADC_PIN 34
 
 #define SDA_PIN 21
 #define SCL_PIN 22
@@ -64,6 +71,9 @@ bool bmeConnected = false;
 bool ahtConnected = false;
 
 bool doorOpen = false;
+
+float batteryVoltage = NAN;
+float batteryPct = NAN;
 
 // TIMING & DISPLAY VARIABLES
 
@@ -122,6 +132,32 @@ void readSensors() {
   doorOpen = digitalRead(DOOR_PIN) == HIGH;
 }
 
+// BATTERY LEVEL
+
+// GPIO 34 sits behind the divider: BAT+ -> 100k -> GPIO 34 -> 100k -> GND.
+float readBatteryVoltage() {
+  uint32_t totalMv = 0;
+  for (int i = 0; i < 16; i++) {
+    totalMv += analogReadMilliVolts(BATTERY_ADC_PIN);
+  }
+  float pinVoltage = (totalMv / 16.0) / 1000.0;
+
+  // No divider fitted: the pin floats near 0 V.
+  if (pinVoltage < 0.10) {
+    return NAN;
+  }
+  return pinVoltage * BATTERY_DIVIDER_RATIO;
+}
+
+// Rough Li-ion curve: 3.30 V = 0 %, 4.20 V = 100 %.
+float batteryPercentFromVoltage(float voltage) {
+  if (!isfinite(voltage)) {
+    return NAN;
+  }
+  float pct = (voltage - 3.30) / (4.20 - 3.30) * 100.0;
+  return constrain(pct, 0.0, 100.0);
+}
+
 // WI-FI & BACKEND TELEMETRY
 
 bool connectWifi() {
@@ -151,21 +187,31 @@ bool connectWifi() {
   return false;
 }
 
-bool sendReading(float temperatureC, float humidityPct, bool isDoorOpen) {
+bool sendReading(float temperatureC, float humidityPct, bool isDoorOpen,
+                 float batteryLevel) {
   if (!connectWifi()) {
     Serial.println("Telemetry skipped: Wi-Fi unavailable.");
     return false;
   }
 
   char payload[256];
+  char batteryField[8];
+
+  if (isfinite(batteryLevel)) {
+    snprintf(batteryField, sizeof(batteryField), "%.1f", batteryLevel);
+  } else {
+    strcpy(batteryField, "null");
+  }
+
   snprintf(
       payload,
       sizeof(payload),
       "{\"temperature_c\":%.2f,\"humidity_pct\":%.2f,\"door_open\":%s,"
-      "\"power_on\":true,\"battery_pct\":null,\"firmware_version\":\"%s\"}",
+      "\"power_on\":true,\"battery_pct\":%s,\"firmware_version\":\"%s\"}",
       temperatureC,
       humidityPct,
       isDoorOpen ? "true" : "false",
+      batteryField,
       FIRMWARE_VERSION);
 
   String url = String(API_BASE_URL) + "/device/readings";
@@ -209,7 +255,16 @@ void trySendTelemetry() {
     return;
   }
 
-  sendReading(storageTemp, humidity, doorOpen);
+  batteryVoltage = readBatteryVoltage();
+  batteryPct = batteryPercentFromVoltage(batteryVoltage);
+
+  if (isfinite(batteryVoltage)) {
+    Serial.printf("Battery: %.2f V (%.0f %%)\n", batteryVoltage, batteryPct);
+  } else {
+    Serial.println("Battery: no divider detected, battery_pct stays null");
+  }
+
+  sendReading(storageTemp, humidity, doorOpen, batteryPct);
 }
 
 // SCREEN 1: STORAGE TEMPERATURE
@@ -330,6 +385,10 @@ void setup() {
 
   // Door sensor
   pinMode(DOOR_PIN, INPUT_PULLUP);
+
+  // Battery divider input: 12-bit ADC, 11 dB range (about 0-3.1 V at the pin)
+  analogReadResolution(12);
+  analogSetPinAttenuation(BATTERY_ADC_PIN, ADC_11db);
 
   // Perform initial read before reporting sensor status
   readSensors();
