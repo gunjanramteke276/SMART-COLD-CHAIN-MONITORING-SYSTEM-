@@ -95,7 +95,8 @@ The login page now shows the exact password for the two demo accounts.
   anything, so the pin floats near 0.3 V. The code sees a value outside
   2.0–4.6 V and stores `null`. Two 100 kΩ resistors from `BAT+` to GPIO 34 to
   GND would fix it. We decided not to add that divider, because the hardware
-  is fixed. The battery percent stays `null`, and the app shows it as `none`.
+  is fixed. The battery percent stays `null`. The web app does not show a
+  battery value at all, so no screen can show an empty battery.
   Battery power itself is proven by the three readings in Phase 5.
 - The board sent no reading between 10 Dec 19:13 and 11 Dec 11:02. Check the
   power and the Wi-Fi of the board.
