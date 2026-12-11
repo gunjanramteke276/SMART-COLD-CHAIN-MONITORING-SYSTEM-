@@ -61,12 +61,11 @@ The login page now shows the exact password for the two demo accounts.
   get 2–8 °C values.
 - The reed switch reads open all the time. Check the switch wiring to GPIO 27
   and GND.
-- Battery level is not measured yet. The board runs firmware with the divider
-  code (flashed 11 Dec 12:19). GPIO 34 reads 0.28 V, so the cell voltage works
-  out at 0.56 V and the percent is `0.0`. A working divider gives about 2.0 V
-  on the pin. Check the `BAT+` wire, the middle point of the two 100 kΩ
-  resistors, and the common ground. The firmware now sends `null` instead of a
-  false `0 %` when the value is outside 2.0–4.6 V. That change needs one more
-  flash.
+- Battery level is not measured yet. The board runs commit `b7d524a` (flashed
+  11 Dec 12:43). GPIO 34 reads 0.28 V, so the cell voltage works out at 0.56 V.
+  A working divider gives about 2.0 V on the pin. The firmware now sends
+  `null` for a value outside 2.0–4.6 V, and the readings from 12:43 hold
+  `battery_pct = null`. Check the `BAT+` wire, the middle point of the two
+  100 kΩ resistors, and the common ground to get a real percent.
 - The board sent no reading between 10 Dec 19:13 and 11 Dec 11:02. Check the
   power and the Wi-Fi of the board.
