@@ -113,6 +113,7 @@ export interface LiveContainerStatus {
   humidity_pct: number | null;
   door_open: boolean | null;
   power_on: boolean | null;
+  battery_pct: number | null;
   is_simulated: boolean | null;
   storage_status: "NORMAL" | "WARNING" | "CRITICAL" | "OFFLINE";
 }

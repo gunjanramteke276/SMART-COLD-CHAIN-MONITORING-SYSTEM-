@@ -161,6 +161,7 @@ def get_live_status_for_user(db: Session, user_id: str, *, phc_id: str | None = 
                 "humidity_pct": latest.humidity_pct if latest else None,
                 "door_open": latest.door_open if latest else None,
                 "power_on": latest.power_on if latest else None,
+                "battery_pct": latest.battery_pct if latest else None,
                 "is_simulated": latest.is_simulated if latest else None,
                 "storage_status": _storage_status(
                     cont.container_type,

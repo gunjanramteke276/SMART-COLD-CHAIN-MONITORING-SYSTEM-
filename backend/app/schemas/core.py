@@ -275,6 +275,7 @@ class LiveContainerStatusOut(BaseModel):
     humidity_pct: float | None = None
     door_open: bool | None = None
     power_on: bool | None = None
+    battery_pct: float | None = None
     is_simulated: bool | None = None
     storage_status: str
 

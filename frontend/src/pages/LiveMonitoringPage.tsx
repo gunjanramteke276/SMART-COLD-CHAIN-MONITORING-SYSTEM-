@@ -141,6 +141,16 @@ export function LiveMonitoringPage() {
                     {item.humidity_pct != null ? `${item.humidity_pct.toFixed(1)}%` : "—"}
                   </strong>
                 </div>
+                {item.source_type === "HARDWARE" ? (
+                  <div className="metric">
+                    <span className="stat-label">Battery</span>
+                    {item.battery_pct != null ? (
+                      <strong className="stat-value small">{item.battery_pct.toFixed(0)}%</strong>
+                    ) : (
+                      <span className="muted">not measured on this build</span>
+                    )}
+                  </div>
+                ) : null}
               </div>
 
               <div className="live-card-foot">
