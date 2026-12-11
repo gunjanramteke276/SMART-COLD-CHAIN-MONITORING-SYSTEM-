@@ -8,11 +8,12 @@ import {
   revokeDeviceKey,
 } from "../api/client";
 import { AppShell } from "../components/AppShell";
+import { parseServerTime } from "../lib/format";
 
 function formatTime(value: string | null): string {
   if (!value) return "Never";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  const date = parseServerTime(value);
+  if (!date) return "—";
   return date.toLocaleString();
 }
 

@@ -13,6 +13,7 @@ import {
 } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { AppShell } from "../components/AppShell";
+import { formatServerTime } from "../lib/format";
 
 const ALERT_LABELS: Record<Alert["alert_type"], string> = {
   TEMPERATURE_HIGH: "High temperature",
@@ -184,7 +185,7 @@ export function AlertsPage() {
                     <li key={reason}>{reason}</li>
                   ))}
                 </ul>
-                <span className="muted">Checked {new Date(item.created_at).toLocaleString()}</span>
+                <span className="muted">Checked {formatServerTime(item.created_at)}</span>
               </article>
             ))}
           </div>
@@ -210,7 +211,7 @@ export function AlertsPage() {
                       {ALERT_LABELS[alert.alert_type]} — {alert.severity}
                     </h3>
                     <p className="muted">
-                      {alert.phc_code} · opened {new Date(alert.opened_at).toLocaleString()}
+                      {alert.phc_code} · opened {formatServerTime(alert.opened_at)}
                     </p>
                   </div>
                   <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
@@ -229,7 +230,7 @@ export function AlertsPage() {
                     ) : (
                       <span className="muted">
                         By {alert.acknowledged_by_name ?? "—"} at{" "}
-                        {alert.acknowledged_at ? new Date(alert.acknowledged_at).toLocaleString() : "—"}
+                        {alert.acknowledged_at ? formatServerTime(alert.acknowledged_at) : "—"}
                       </span>
                     )}
                   </div>

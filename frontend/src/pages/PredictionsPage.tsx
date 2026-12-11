@@ -20,6 +20,7 @@ import {
 } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { AppShell } from "../components/AppShell";
+import { formatServerClock, parseServerTime } from "../lib/format";
 
 export function PredictionsPage() {
   const { phcs } = useAuth();
@@ -94,16 +95,19 @@ export function PredictionsPage() {
   const activePred = latestByContainer.get(selectedContainer) ?? latestList[0];
 
   const chartData: { time: string; actual?: number; predicted?: number }[] = history.map((r) => ({
-    time: new Date(r.recorded_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    time: formatServerClock(r.recorded_at),
     actual: r.temperature_c,
   }));
 
   if (activePred && chartData.length > 0) {
     const lastActual = chartData[chartData.length - 1];
     chartData[chartData.length - 1] = { ...lastActual, predicted: lastActual.actual };
-    const horizonTime = new Date(
-      new Date(activePred.predicted_at).getTime() + activePred.horizon_minutes * 60_000,
-    ).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const predictedAt = parseServerTime(activePred.predicted_at);
+    const horizonTime = predictedAt
+      ? new Date(
+          predictedAt.getTime() + activePred.horizon_minutes * 60_000,
+        ).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      : "—";
     chartData.push({ time: `${horizonTime} (+${activePred.horizon_minutes}m)`, predicted: activePred.predicted_temp_c });
   }
 

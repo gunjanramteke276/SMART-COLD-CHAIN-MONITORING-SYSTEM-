@@ -13,6 +13,7 @@ import {
 } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { AppShell } from "../components/AppShell";
+import { formatServerTime } from "../lib/format";
 
 const KIND_LABELS: Record<AppNotification["kind"], string> = {
   ALERT_OPENED: "New alert",
@@ -220,7 +221,7 @@ export function NotificationsPage() {
                     <h3 style={{ marginTop: "6px" }}>{item.title}</h3>
                     <p className="muted">
                       {item.phc_code ? `${item.phc_code} · ` : ""}
-                      {new Date(item.created_at).toLocaleString()}
+                      {formatServerTime(item.created_at)}
                     </p>
                   </div>
                   {item.is_read ? (

@@ -9,7 +9,7 @@ import {
 } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { AppShell } from "../components/AppShell";
-import { containerTypeLabel } from "../lib/format";
+import { containerTypeLabel, formatServerTime } from "../lib/format";
 
 export function LiveMonitoringPage() {
   const { user, phcs } = useAuth();
@@ -151,7 +151,7 @@ export function LiveMonitoringPage() {
               <div className="live-card-foot">
                 <span>
                   Updated:{" "}
-                  {item.last_updated_at ? new Date(item.last_updated_at).toLocaleString() : "No readings yet"}
+                  {item.last_updated_at ? formatServerTime(item.last_updated_at) : "No readings yet"}
                 </span>
                 <Link to={`/analytics/temperature?container=${item.container_id}`} className="live-card-link">
                   View trends →

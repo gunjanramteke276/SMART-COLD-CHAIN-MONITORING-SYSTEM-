@@ -18,6 +18,7 @@ import {
   fetchSensorReadings,
 } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import { formatServerClock } from "../lib/format";
 import { AppShell } from "../components/AppShell";
 
 export function AnalyticsPage({ metric }: { metric: "temperature" | "humidity" }) {
@@ -77,7 +78,7 @@ export function AnalyticsPage({ metric }: { metric: "temperature" | "humidity" }
 
   const isTemp = metric === "temperature";
   const chartData = readings.map((r) => ({
-    time: new Date(r.recorded_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    time: formatServerClock(r.recorded_at),
     value: isTemp ? r.temperature_c : r.humidity_pct,
     source: r.is_simulated ? "Simulated" : "Hardware",
   }));
