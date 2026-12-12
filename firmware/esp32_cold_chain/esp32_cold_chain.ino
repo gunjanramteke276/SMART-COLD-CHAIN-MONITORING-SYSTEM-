@@ -33,6 +33,7 @@
 #include <Adafruit_BME280.h>
 #include <Adafruit_AHTX0.h>
 #include <LiquidCrystal_I2C.h>
+#include <esp_task_wdt.h>
 
 #include "config.h"
 
@@ -225,39 +226,87 @@ float batteryPercentFromVoltage(float voltage) {
 
 // WI-FI & BACKEND TELEMETRY
 
-bool connectWifi() {
-  if (WiFi.status() == WL_CONNECTED) {
-    return true;
-  }
+// Wi-Fi runs without wait loops. No function stops the loop to join the
+// network, because a blocked loop stops the buzzer and the LCD. The board
+// starts a join, and loop() checks the result and starts a new join when the
+// link stays down.
+const unsigned long WIFI_RETRY_MIN_MS = 5000UL;
+const unsigned long WIFI_RETRY_MAX_MS = 60000UL;
+const unsigned long WIFI_RESTART_AFTER_MS = 5UL * 60UL * 1000UL;
 
-  Serial.printf("Connecting to Wi-Fi SSID: %s", WIFI_SSID);
+bool wifiStarted = false;
+bool wifiConnected = false;
+bool sendNow = false;
+unsigned long wifiLastAttemptMs = 0;
+unsigned long wifiBackoffMs = WIFI_RETRY_MIN_MS;
+unsigned long wifiDownSinceMs = 0;
+
+void startWifi() {
+  WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
   // No modem sleep: a sleeping radio drops uploads and answers ping slowly.
   WiFi.setSleep(false);
+  WiFi.setAutoReconnect(true);
+
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
-  unsigned long start = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - start < 20000) {
-    delay(500);
-    Serial.print(".");
+  wifiStarted = true;
+  wifiLastAttemptMs = millis();
+  wifiDownSinceMs = wifiLastAttemptMs;
+  Serial.printf("Wi-Fi: joining \"%s\" (no wait)\n", WIFI_SSID);
+}
+
+void beginWifiAttempt() {
+  Serial.printf("Wi-Fi: new join, next try in %lu s\n", wifiBackoffMs / 1000UL);
+  WiFi.disconnect(false, false);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  wifiLastAttemptMs = millis();
+  wifiBackoffMs = min(wifiBackoffMs * 2UL, WIFI_RETRY_MAX_MS);
+}
+
+// Call this from loop(). It never waits.
+void updateWifi() {
+  if (!wifiStarted) {
+    return;
   }
-  Serial.println();
+
+  unsigned long now = millis();
 
   if (WiFi.status() == WL_CONNECTED) {
-    Serial.print("Wi-Fi connected! IP: ");
-    Serial.print(WiFi.localIP());
-    Serial.printf(" | RSSI: %d dBm\n", WiFi.RSSI());
-    return true;
+    if (!wifiConnected) {
+      wifiConnected = true;
+      wifiBackoffMs = WIFI_RETRY_MIN_MS;
+      Serial.print("Wi-Fi: connected, IP ");
+      Serial.print(WiFi.localIP());
+      Serial.printf(" | RSSI %d dBm\n", WiFi.RSSI());
+      // After a rejoin, send the first reading at once.
+      sendNow = true;
+    }
+    return;
   }
 
-  Serial.println("Wi-Fi connection failed.");
-  return false;
+  if (wifiConnected) {
+    wifiConnected = false;
+    wifiDownSinceMs = now;
+    Serial.println("Wi-Fi: link lost, retrying in the background");
+  }
+
+  if (now - wifiLastAttemptMs >= wifiBackoffMs) {
+    beginWifiAttempt();
+  }
+
+  // A long outage that no retry fixes needs a clean start.
+  if (now - wifiDownSinceMs >= WIFI_RESTART_AFTER_MS) {
+    Serial.println("Wi-Fi: down too long, restarting the board");
+    Serial.flush();
+    ESP.restart();
+  }
 }
 
 bool sendReading(float temperatureC, float humidityPct, bool isDoorOpen,
                  float batteryLevel) {
-  if (!connectWifi()) {
-    Serial.println("Telemetry skipped: Wi-Fi unavailable.");
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("Telemetry skipped: Wi-Fi not connected.");
     return false;
   }
 
@@ -284,6 +333,9 @@ bool sendReading(float temperatureC, float humidityPct, bool isDoorOpen,
   String url = String(API_BASE_URL) + "/device/readings";
 
   for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    // A slow server must not trip the watchdog.
+    esp_task_wdt_reset();
+
     HTTPClient http;
     http.begin(url);
     http.setTimeout(10000);
@@ -418,6 +470,31 @@ void rotateDisplay() {
   }
 }
 
+// WATCHDOG
+
+// If the loop stops for longer than this, the task watchdog restarts the
+// board, so a hang fixes itself without a person at the table.
+const unsigned long WATCHDOG_TIMEOUT_S = 45;
+
+void startWatchdog() {
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+  esp_task_wdt_config_t watchdogConfig;
+  watchdogConfig.timeout_ms = WATCHDOG_TIMEOUT_S * 1000UL;
+  watchdogConfig.idle_core_mask = 0;
+  watchdogConfig.trigger_panic = true;
+
+  if (esp_task_wdt_reconfigure(&watchdogConfig) != ESP_OK) {
+    esp_task_wdt_init(&watchdogConfig);
+  }
+#else
+  esp_task_wdt_init(WATCHDOG_TIMEOUT_S, true);
+#endif
+
+  // Watch the Arduino loop task. An error only means it is already watched.
+  esp_task_wdt_add(NULL);
+  Serial.printf("Watchdog: on, %lu s\n", WATCHDOG_TIMEOUT_S);
+}
+
 // SETUP
 
 void setup() {
@@ -475,7 +552,8 @@ void setup() {
   Serial.print("AHT20: ");
   Serial.println(ahtConnected ? "Connected" : "Not detected");
 
-  connectWifi();
+  startWatchdog();
+  startWifi();
 
   screen1();
 
@@ -526,4 +604,17 @@ void loop() {
 
   // Beep while the alarm is on
   updateBuzzer();
+
+  // Wi-Fi check and rejoin, without waiting
+  updateWifi();
+
+  // Send at once after a rejoin
+  if (sendNow && WiFi.status() == WL_CONNECTED) {
+    sendNow = false;
+    previousTelemetryTime = millis();
+    trySendTelemetry();
+  }
+
+  // Show the watchdog that the loop is still alive
+  esp_task_wdt_reset();
 }
