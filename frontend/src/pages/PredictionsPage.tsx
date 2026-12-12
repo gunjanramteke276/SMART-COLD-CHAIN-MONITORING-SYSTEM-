@@ -12,8 +12,10 @@ import {
 
 import {
   ApiError,
+  type LiveContainerStatus,
   type MLPrediction,
   type SensorReading,
+  fetchLiveMonitoring,
   fetchPredictions,
   fetchSensorReadings,
   runPredictions,
@@ -29,6 +31,7 @@ export function PredictionsPage() {
   const [phcFilter, setPhcFilter] = useState("");
   const [selectedContainer, setSelectedContainer] = useState("");
   const [history, setHistory] = useState<SensorReading[]>([]);
+  const [live, setLive] = useState<LiveContainerStatus[]>([]);
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,6 +75,23 @@ export function PredictionsPage() {
     };
   }, [selectedContainer]);
 
+  // The newest reading per container. The table compares the forecast with this
+  // value, so it shows the same change as the chart.
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const rows = await fetchLiveMonitoring(phcFilter || undefined);
+        if (active) setLive(rows);
+      } catch {
+        if (active) setLive([]);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [phcFilter]);
+
   async function handleRun() {
     setRunning(true);
     setError(null);
@@ -92,6 +112,7 @@ export function PredictionsPage() {
     }
   }
   const latestList = Array.from(latestByContainer.values());
+  const liveByContainer = new Map(live.map((row) => [row.container_id, row]));
   const activePred = latestByContainer.get(selectedContainer) ?? latestList[0];
 
   const chartData: { time: string; actual?: number; predicted?: number }[] = history.map((r) => ({
@@ -156,6 +177,7 @@ export function PredictionsPage() {
                 {activePred.mae != null ? ` · MAE: ${activePred.mae}°C` : ""}
                 {activePred.rmse != null ? ` · RMSE: ${activePred.rmse}°C` : ""}
                 {activePred.is_simulated_data ? " · Trained on simulated dev data" : ""}
+                {activePred.predicted_at ? ` · Forecast made at ${formatServerClock(activePred.predicted_at)}` : ""}
               </p>
             </div>
             <select
@@ -211,44 +233,38 @@ export function PredictionsPage() {
                                         <th>Forecast Temp</th>
                   <th>Fluctuation</th>
                   <th>Confidence Range</th>
-                                        <th>Method &amp; Accuracy</th>
-                  <th>Data Source</th>
                 </tr>
               </thead>
               <tbody>
-                {latestList.map((p) => (
+                {latestList.map((p) => {
+                  const liveRow = liveByContainer.get(p.container_id);
+                  const currentTemp = liveRow?.temperature_c ?? p.current_temp_c;
+                  const change = p.predicted_temp_c - currentTemp;
+                  return (
                   <tr key={p.id}>
                     <td>
                       <strong>{p.container_code}</strong>
                       <div className="muted">{p.phc_code}</div>
                     </td>
-                    <td>{p.current_temp_c.toFixed(2)}°C</td>
+                    <td>{currentTemp.toFixed(2)}°C</td>
                     <td>
                       <strong>{p.predicted_temp_c.toFixed(2)}°C</strong>
-                      <div className="muted">+{p.horizon_minutes} min</div>
+                      <div className="muted">
+                        +{p.horizon_minutes} min · made {formatServerClock(p.predicted_at)}
+                      </div>
                     </td>
                     <td>
-                      {p.predicted_fluctuation_c >= 0 ? "+" : ""}
-                      {p.predicted_fluctuation_c.toFixed(2)}°C
+                      {change >= 0 ? "+" : ""}
+                      {change.toFixed(2)}°C
                     </td>
                     <td>
                       {p.confidence_low_c != null && p.confidence_high_c != null
                         ? `${p.confidence_low_c.toFixed(1)}°C to ${p.confidence_high_c.toFixed(1)}°C`
                         : "—"}
                     </td>
-                    <td>
-                      {p.model_name}
-                      <div className="muted">
-                        {p.mae != null ? `MAE ${p.mae}°C · RMSE ${p.rmse}°C` : `${p.sample_count} samples`}
-                      </div>
-                    </td>
-                    <td>
-                      <span className="status-pill pending">
-                        {p.is_simulated_data ? "Simulated" : "Hardware"}
-                      </span>
-                    </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
